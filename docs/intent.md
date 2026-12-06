@@ -24,8 +24,14 @@ From any contact or deal you can log an activity (a note, call or email) and giv
 
 - **Organization**: a company we do business with. Name, website, industry and notes. An organization has many contacts and many deals.
 - **Contact**: a person we deal with. Name, email, phone, job title, the organization they belong to, and a status (lead, qualified or customer). A lead is a contact with the lead status, so there's no separate list of leads.
-- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Each stage has a usual probability of close, and a deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
+- **Deal**: a potential sale. Name, the organization (optional, since a deal is kept if its organization is deleted) and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Each stage has a usual probability of close: New 5%, Qualified 20%, Proposal 40%, Negotiation 70%, Won 100%, Lost 0%. A deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
 - **Activity**: something that happened, or needs to happen, with a contact or deal. Type (note, call or email), the contact or deal it relates to, a description and when it happened, and optionally a follow-up date and whether it's done.
+
+### Required fields and deleting
+
+- Required when creating: Organization: name. Contact: name and status (organization optional). Deal: name, stage and value. Activity: type, and the contact or deal it relates to. Everything else is optional.
+- Deleting an organization keeps its contacts and deals; they become unlinked and show "No organization", and can be linked to another organization later. The confirmation says how many contacts and deals will be unlinked.
+- Deleting a contact or a deal also deletes its activities, and the confirmation says how many. (Assumed, not yet confirmed: a deal's main contact is cleared if that contact is deleted; the deal stays.)
 
 ### Sample data
 
@@ -34,6 +40,10 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
 ### Look and feel
 
 The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+
+## Purpose
+
+This MVP is a course project and a learning exercise. Success is a working, polished app that can be demoed and that its owner, a product manager rather than an engineer, understands well enough to explain. It is not yet a tool to run a real business on, so data safety beyond saving changes locally is not a goal.
 
 ## Affected users and systems
 
@@ -51,7 +61,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 ## Success criteria
 
 1. Someone non-technical can start Accountable with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
-2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first. The reset command brings back the sample data.
+2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first, and an organization's contacts and deals are kept, unlinked. The reset command brings back the sample data.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
