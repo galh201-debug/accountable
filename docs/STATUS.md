@@ -1,11 +1,57 @@
 # Status
 
-The app itself has not been built yet. Requirements and design are in `docs/specs.md`.
+The MVP is built, phases 0 to 8 of `docs/plan.md`. Phase 9 (the manual walkthrough) is for a person and is not done yet.
 
-## Done
+## How to run
 
-- **Chosen design: mockup 3, "Compact"** (`docs/mockup/mockup-3-compact.html`). A static HTML design of the dashboard and the pipeline: a narrow icon rail, a Midnight summary band, a denser grid with a donut and an activity table, and a board with coloured stage headers and a probability bar on each card. It follows `docs/specs.md` and the brand skill, uses bundled fonts and needs no internet.
-  - Open the HTML file in a browser. The nav switches between the dashboard and the pipeline.
-  - Screenshots at 1600 px wide, taken with Playwright in Chrome: `mockup-3-compact-dashboard.png` and `mockup-3-compact-pipeline.png`.
-  - The sample figures are made up and live in `docs/mockup/shared/mock.js`.
-  - Two other layouts (sidebar, top bar) were drawn and not chosen. They are on the branch `worktree-mockups`.
+You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (Chrome is only for the end-to-end tests).
+
+```
+npm install        once, to install the frontend and test tools
+npm run dev        starts the backend (port 8000) and the frontend (port 5173); open http://localhost:5173
+npm run seed       resets the database to the sample data
+npm test           runs the spec check, the backend, frontend and end-to-end tests
+```
+
+- The first `npm run dev` creates `data/accountable.db` and fills it with the sample data. Delete that file, or run `npm run seed`, to start again.
+- `npm test` uses its own database in `e2e/.tmp` and its own ports (8765, 5199). It never touches `data/`. It builds the frontend first, so allow a couple of minutes.
+- Systems tried: **Windows only**. Commands are npm scripts with no shell-specific syntax, but Mac and Linux have not been run.
+
+## Test results (Windows, 7 Dec 2026)
+
+| Layer | Result |
+| --- | --- |
+| Backend (pytest) | 119 tests |
+| Frontend (Vitest) | 62 tests |
+| End to end (Playwright, installed Chrome) | 42 tests, each also fails on any browser console error |
+| Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/specs.md` has a test that names it |
+
+## Decisions made while building
+
+- **R-DATA-6 is built as written** (deleting a contact clears it from its deals, the deals stay). Still unconfirmed by Gal. It lives in one place: `ON DELETE SET NULL` on `deals.contact_id` in `backend/app/db.py`.
+- **A deal moved to Won with no close date, or a future one, gets today's date.** Otherwise it would not count in "revenue won this month".
+- **The funnel leaves Lost deals out**, since the app does not record how far a lost deal got.
+- **Stage-change entries cannot be edited, completed or deleted on their own.** They go when the deal goes.
+- **Card order** is a number between neighbours, renumbered when the gap gets under 0.001. Where a card lands is decided from where the cards and columns were when the drag began (`frontend/src/lib/drop.ts`), so what you see on drop is what is saved.
+- **Python**: written for 3.12 and later, run here on 3.14.
+- **End-to-end tests run against a production build** (`vite build` then `vite preview`), because the dev server was too slow to load on this machine.
+
+## Requirement IDs
+
+Automated: each has at least one test naming it (see the spec check). Manual checks, tick when done:
+
+- [ ] R-DASH-7 Charts: hover details, labelled axes, readable values. *Axes and labels checked by eye on a screenshot; hover tooltips not tried by hand.*
+- [ ] R-QA-1 Light mode at 1024 px and up. *Checked by eye at 1440 px only.*
+- [ ] R-QA-3 Text contrast and keyboard focus. *Focus ring and tab order are tested. A contrast check has not been run. Known: white text on Raspberry (the Late tag, Delete button) and on Cerulean is about 3.4:1 and 4:1, below 4.5:1 for small text. The brand specifies those pairings, so this needs a decision.*
+- [ ] R-QA-5 Full walkthrough in a real browser, every section and action, console open.
+
+## Not done
+
+- **Phase 9 manual walkthrough** (R-QA-5). The automated tests cover every action in `docs/intent.md`, but the intent says passing tests is not enough.
+- Mac and Linux runs.
+- 1024 px layout check.
+
+## Design
+
+- **Chosen design: mockup 3, "Compact"** (`docs/mockup/mockup-3-compact.html`). Screenshots: `mockup-3-compact-dashboard.png` and `mockup-3-compact-pipeline.png`. Two other layouts were drawn and not chosen; they are on the branch `worktree-mockups`.
+- Screenshots of the built app are written to `e2e/screenshots/` by the end-to-end run, for comparing by eye.

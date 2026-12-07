@@ -77,3 +77,12 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Set aside after a broken install; safe to delete
+node_modules.broken/
+package-lock.broken.json
+.esbuild-corrupt-backup/
+
+# Playwright test database and screenshots
+e2e/.tmp/
+e2e/screenshots/
