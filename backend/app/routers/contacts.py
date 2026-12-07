@@ -61,7 +61,7 @@ def update_contact(contact_id: int, body: ContactPatch, conn=Depends(get_conn), 
 def contact_delete_impact(contact_id: int, conn=Depends(get_conn)):
     queries.get_row(conn, c, contact_id, "Contact")
     return {
-        "activities": queries.count(conn, a, a.c.contact_id == contact_id),
+        "activities": queries.count(conn, a, a.c.contact_id == contact_id, a.c.kind != "stage_change"),
         "deals_cleared": queries.count(conn, d, d.c.contact_id == contact_id),
     }
 
@@ -70,4 +70,8 @@ def contact_delete_impact(contact_id: int, conn=Depends(get_conn)):
 def delete_contact(contact_id: int, conn=Depends(get_conn)):
     """R-DATA-5 and R-DATA-6: its activities go, its deals stay with no main contact (foreign keys)."""
     queries.get_row(conn, c, contact_id, "Contact")
+    # Stage-change entries belong to the deal's history: keep them, just unlink the contact.
+    conn.execute(
+        update(a).where(a.c.contact_id == contact_id, a.c.kind == "stage_change").values(contact_id=None)
+    )
     conn.execute(delete(c).where(c.c.id == contact_id))

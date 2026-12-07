@@ -68,6 +68,8 @@ def update_deal(deal_id: int, body: DealPatch, conn=Depends(get_conn), now: date
         # R-REC-2: a stage change takes the new stage's probability, whatever the form sent.
         changes["probability"] = rules.default_probability(new_stage)
         changes["position"] = rules.next_position(conn, new_stage)
+    if stage_changed or "close_date" in changes:
+        # A Won deal never closes in the future, whether the stage or only the date was edited.
         changes["close_date"] = rules.close_date_for_stage(new_stage, changes.get("close_date", deal.close_date), today)
 
     if changes:

@@ -31,7 +31,8 @@ npm test           runs the spec check, the backend, frontend and end-to-end tes
 - **R-DATA-6 is built as written** (deleting a contact clears it from its deals, the deals stay). Still unconfirmed by Gal. It lives in one place: `ON DELETE SET NULL` on `deals.contact_id` in `backend/app/db.py`.
 - **A deal moved to Won with no close date, or a future one, gets today's date.** Otherwise it would not count in "revenue won this month".
 - **The funnel leaves Lost deals out**, since the app does not record how far a lost deal got.
-- **Stage-change entries cannot be edited, completed or deleted on their own.** They go when the deal goes.
+- **Stage-change entries cannot be edited, completed or deleted on their own.** They go when the deal goes. Deleting the deal's main contact keeps them (they are unlinked from the contact and not counted in its delete confirmation).
+- **A Won deal never has a future close date**, also when only the date is edited.
 - **Card order** is a number between neighbours, renumbered when the gap gets under 0.001. Where a card lands is decided from where the cards and columns were when the drag began (`frontend/src/lib/drop.ts`), so what you see on drop is what is saved.
 - **Python**: written for 3.12 and later, run here on 3.14.
 - **End-to-end tests run against a production build** (`vite build` then `vite preview`), because the dev server was too slow to load on this machine.

@@ -226,6 +226,26 @@ def test_R_DATA_6_deleting_a_contact_clears_it_from_its_deals_and_keeps_the_deal
     assert kept["contact_id"] is None and kept["contact_name"] is None
 
 
+def test_R_DATA_6_deleting_a_contact_keeps_the_stage_history_of_its_deals(api):
+    contact = api.contact("A")
+    deal = api.deal("D", stage="New", contact_id=contact["id"])
+    api.patch(f"/deals/{deal['id']}", {"stage": "Qualified"})
+    api.activity(contact_id=contact["id"], deal_id=deal["id"])
+    # Only the manual activity counts as deleted; the stage change stays with the deal.
+    assert api.get(f"/contacts/{contact['id']}/delete-impact")["activities"] == 1
+    api.delete(f"/contacts/{contact['id']}")
+    timeline = api.get(f"/deals/{deal['id']}")["timeline"]
+    assert [t["description"] for t in timeline] == ["Moved from New to Qualified"]
+
+
+def test_editing_a_won_deals_close_date_cannot_set_a_future_date(api):
+    deal = api.deal("D", stage="Won", close_date="2026-02-01")
+    assert api.patch(f"/deals/{deal['id']}", {"close_date": "2026-09-01"})["close_date"] == "2026-03-15"
+    assert api.patch(f"/deals/{deal['id']}", {"close_date": "2026-01-10"})["close_date"] == "2026-01-10"
+    open_deal = api.deal("O", stage="Proposal")
+    assert api.patch(f"/deals/{open_deal['id']}", {"close_date": "2026-09-01"})["close_date"] == "2026-09-01"
+
+
 def test_delete_of_a_missing_record_is_a_404(api):
     for path in ("/organizations/9", "/contacts/9", "/deals/9", "/activities/9"):
         api.request("DELETE", path, 404)
