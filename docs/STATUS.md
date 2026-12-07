@@ -54,4 +54,5 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 ## Design
 
 - **Chosen design: mockup 3, "Compact"** (`docs/mockup/mockup-3-compact.html`). Screenshots: `mockup-3-compact-dashboard.png` and `mockup-3-compact-pipeline.png`. Two other layouts were drawn and not chosen; they are on the branch `worktree-mockups`.
+- **Compared with the mockup in a browser (7 Dec 2026)** and the dashboard and pipeline layouts brought in line: header "Add deal" button, four summary tiles (follow-ups tile added, deals-won count moved into the revenue tile's note), donut of expected revenue, centred funnel, stage band in the pipeline strip, mockup icons, wider board columns. **Not built: the "Search records" box** in the header (no global search in the spec) and the "GC" avatar in the sidebar. Side-by-side pictures: `e2e/.tmp/cmp/` (not committed).
 - Screenshots of the built app are written to `e2e/screenshots/` by the end-to-end run, for comparing by eye.

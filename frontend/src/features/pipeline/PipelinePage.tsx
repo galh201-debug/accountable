@@ -17,15 +17,26 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMoveDeal, usePipeline } from "../../api/hooks";
 import type { Board, Column, Deal } from "../../api/types";
+import { AddDealButton } from "../../components/AddDealButton";
 import { Icon } from "../../components/Icon";
 import { PageTop } from "../../components/Shell";
 import { ErrorState, Loading } from "../../components/States";
 import { LateTag } from "../../components/Tags";
 import { useToast } from "../../components/Toast";
-import { formatDate, formatMoney } from "../../lib/format";
+import { formatDate, formatMoney, formatMoneyShort } from "../../lib/format";
 import { dropTarget, isSamePlace, stageAtX, type Box } from "../../lib/drop";
 import { STAGE_COLORS, type Stage } from "../../lib/stages";
 import { DealFormPanel } from "../records/forms";
+
+/** "$30,000 USD" with the currency set small, as in the mockup. */
+function StripMoney({ cents }: { cents: number }) {
+  return (
+    <>
+      {formatMoney(cents).replace(" USD", "")}
+      <small> USD</small>
+    </>
+  );
+}
 
 const columnId = (stage: Stage) => `column:${stage}`;
 
@@ -211,18 +222,20 @@ export function PipelinePage() {
 
   return (
     <>
-      <PageTop title="Pipeline" />
+      <PageTop title="Pipeline">
+        <AddDealButton />
+      </PageTop>
       <div className="strip">
         <div>
           <div className="lbl">Open deals, total value</div>
           <div className="num" data-testid="board-value">
-            {formatMoney(board.totals.value_cents)}
+            <StripMoney cents={board.totals.value_cents} />
           </div>
         </div>
         <div>
           <div className="lbl">Expected revenue</div>
           <div className="num" style={{ color: "var(--sea-green)" }} data-testid="board-expected">
-            {formatMoney(board.totals.expected_revenue_cents)}
+            <StripMoney cents={board.totals.expected_revenue_cents} />
           </div>
         </div>
         <div>
@@ -230,6 +243,16 @@ export function PipelinePage() {
           <div className="num" data-testid="board-count">
             {board.totals.count}
           </div>
+        </div>
+        <div className="stage-band" role="img" aria-label="Open pipeline value split by stage">
+          {board.stages
+            .filter((c) => c.stage !== "Won" && c.stage !== "Lost" && c.value_cents > 0)
+            .map((c) => (
+              <div key={c.stage} style={{ flexGrow: c.value_cents, background: STAGE_COLORS[c.stage].bg, color: STAGE_COLORS[c.stage].ink }} title={`${c.stage}: ${formatMoney(c.value_cents)}`}>
+                <b>{c.stage}</b>
+                <span>{formatMoneyShort(c.value_cents)}</span>
+              </div>
+            ))}
         </div>
       </div>
       <DndContext

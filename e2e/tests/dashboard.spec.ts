@@ -77,7 +77,7 @@ test("R-DASH-1 and R-DASH-7 the line chart, bar chart and pipeline visual are on
   await expect(page.getByRole("img", { name: /line chart of revenue won/i })).toBeVisible();
   await expect(page.getByRole("img", { name: /bar chart of deals won/i })).toBeVisible();
   await expect(page.getByTestId("pipeline-visual")).toBeVisible();
-  await expect(page.locator(".recharts-line-curve")).toBeVisible();
+  await expect(page.locator(".recharts-line-curve").first()).toBeVisible();
   await expect(page.locator(".recharts-bar-rectangle").first()).toBeVisible();
   await expect(page.locator(".recharts-xAxis .recharts-cartesian-axis-tick")).toHaveCount(24); // 12 months in each chart
 });

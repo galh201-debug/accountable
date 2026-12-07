@@ -1,9 +1,9 @@
 const PATHS: Record<string, string> = {
-  dashboard: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
-  organizations: "M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 10h5a1 1 0 0 1 1 1v10M3 21h18M8 8h2M8 12h2M8 16h2",
-  contacts: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 5 18.5V20M10.5 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 5.2a3.5 3.5 0 0 1 0 6.6",
-  deals: "M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 6V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1M3 12h18",
-  pipeline: "M4 4v16M10 4v10M16 4v13M21 4v6",
+  dashboard: "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.6\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.6\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.6\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.6\"/>",
+  organizations: "<path d=\"M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3\"/>",
+  contacts: "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4c2.2.7 3.5 2.6 3.5 5.6\"/>",
+  deals: "<path d=\"M12 3v18M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.6 0-4.2 1.2-4.2 3 0 4.2 9 2 9 6.2 0 1.8-1.8 3.3-4.8 3.3-2.4 0-4.2-.9-5-2.4\"/>",
+  pipeline: "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1.6\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"10\" rx=\"1.6\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"13\" rx=\"1.6\"/>",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5",
   plus: "M12 5v14M5 12h14",
   check: "M5 12.5 9.5 17 19 7",
@@ -24,7 +24,7 @@ const PATHS: Record<string, string> = {
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
     <svg className={`icon ${className}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d={PATHS[name] ?? ""} />
+      {PATHS[name]?.startsWith("<") ? <g dangerouslySetInnerHTML={{ __html: PATHS[name] }} /> : <path d={PATHS[name] ?? ""} />}
     </svg>
   );
 }

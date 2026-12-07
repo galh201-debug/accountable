@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useDashboard, useFollowUpDone } from "../../api/hooks";
 import type { Activity, Dashboard } from "../../api/types";
+import { AddDealButton } from "../../components/AddDealButton";
 import { ActivityIcon, today } from "../../components/Timeline";
 import { Icon } from "../../components/Icon";
 import { PageTop } from "../../components/Shell";
@@ -13,6 +14,7 @@ const GREEN = "#06D6A0";
 const MIDNIGHT = "#073B4C";
 const MUTED = "#5B7782";
 const GRID = "#E3EAEC";
+const AXIS_TICK = { fill: MUTED, fontSize: 11, fontFamily: "JetBrains Mono" };
 
 function Money({ cents }: { cents: number }) {
   return (
@@ -23,28 +25,61 @@ function Money({ cents }: { cents: number }) {
   );
 }
 
-function Tile({ color, label, value, note, testId }: { color: string; label: string; value: React.ReactNode; note: string; testId: string }) {
+/** A tiny trend line for a tile, drawn from real monthly figures. */
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const w = 96;
+  const h = 36;
+  const pad = 4;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const pts = values.map((v, i) => [pad + (i * (w - pad * 2)) / (values.length - 1), pad + (1 - (v - min) / (max - min || 1)) * (h - pad * 2)]);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+  const end = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
+      <path d={path} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={end[0]} cy={end[1]} r={3.5} fill={color} />
+    </svg>
+  );
+}
+
+function Tile({ color, label, value, note, testId, spark }: { color: string; label: string; value: React.ReactNode; note: React.ReactNode; testId: string; spark?: number[] }) {
   return (
     <div className="k">
       <div className="lbl">
         <i style={{ background: color }} />
         {label}
       </div>
-      <div className="num" data-testid={testId}>
-        {value}
+      <div className="row">
+        <div className="num" data-testid={testId}>
+          {value}
+        </div>
+        {spark && spark.length > 1 && <Sparkline values={spark} color={color} />}
       </div>
       <div className="note">{note}</div>
     </div>
   );
 }
 
-function ChartTip({ active, payload, label, format }: { active?: boolean; payload?: { value: number }[]; label?: string; format: (n: number) => string }) {
-  if (!active || !payload?.length) return null;
+function ChartTip({ active, payload, label, format }: { active?: boolean; payload?: { value: number | null }[]; label?: string; format: (n: number) => string }) {
+  const shown = payload?.find((p) => p.value !== null && p.value !== undefined);
+  if (!active || !shown) return null;
   return (
     <div className="chart-tip">
       {label}
       <br />
-      <b>{format(payload[0].value)}</b>
+      <b>{format(shown.value as number)}</b>
+    </div>
+  );
+}
+
+function PieTip({ active, payload }: { active?: boolean; payload?: { name: string; value: number }[] }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="chart-tip">
+      {payload[0].name}
+      <br />
+      Expected <b>{formatMoney(payload[0].value)}</b>
     </div>
   );
 }
@@ -97,192 +132,240 @@ export function DashboardPage() {
   if (query.isLoading) return <Loading label="Loading the dashboard" />;
   if (query.isError || !query.data) return <ErrorState error={query.error} retry={query.refetch} />;
   const d = query.data;
-  const months = d.won_by_month.map((m) => ({ ...m, label: formatMonth(m.month) }));
+  const months = d.won_by_month.map((m, i, all) => ({
+    ...m,
+    label: formatMonth(m.month).split(" ")[0],
+    // The current month is part-way through, so its line segment is dashed.
+    done: i < all.length - 1 ? m.revenue_cents : null,
+    partial: i >= all.length - 2 ? m.revenue_cents : null,
+    current: i === all.length - 1,
+  }));
   const prev = months[months.length - 2];
   const maxPipeline = Math.max(...d.pipeline.map((p) => p.value_cents), 1);
   const funnelMax = Math.max(...d.funnel.map((f) => f.value_cents), 1);
   const overdue = d.follow_ups.overdue.length;
+  const upcoming = d.follow_ups.upcoming.length;
+  const expectedTotal = d.pipeline.reduce((sum, p) => sum + p.expected_revenue_cents, 0);
+  const donut = d.pipeline.filter((p) => p.expected_revenue_cents > 0);
+  const prevName = prev ? new Date(`${prev.month}-01T00:00:00`).toLocaleString("en-US", { month: "long" }) : "last month";
 
   return (
     <>
-      <PageTop title="Dashboard" sub={formatDate(today())} />
+      <PageTop title="Dashboard" sub={formatDate(today())}>
+        <AddDealButton />
+      </PageTop>
       <div className="band">
         <Tile
           color="#06D6A0"
           label="Revenue won this month"
           value={<Money cents={d.tiles.revenue_won_month_cents} />}
-          note={`${formatMoney(prev?.revenue_cents ?? 0)} last month`}
+          note={
+            <>
+              <b data-testid="tile-deals-won">{d.tiles.deals_won_month}</b> {d.tiles.deals_won_month === 1 ? "deal" : "deals"} won, {formatMoney(prev?.revenue_cents ?? 0)} in {prevName}
+            </>
+          }
           testId="tile-revenue-won"
+          spark={months.map((m) => m.revenue_cents)}
         />
-        <Tile
-          color="#FFC145"
-          label="Deals won this month"
-          value={d.tiles.deals_won_month}
-          note={`${prev?.deals_won ?? 0} last month`}
-          testId="tile-deals-won"
-        />
-        <Tile
-          color="#F78C6B"
-          label="Open pipeline value"
-          value={<Money cents={d.tiles.open_pipeline_cents} />}
-          note={`${d.tiles.open_deal_count} open deals`}
-          testId="tile-pipeline"
-        />
-        <Tile
-          color="#118AB2"
-          label="Expected revenue"
-          value={<Money cents={d.tiles.expected_revenue_cents} />}
-          note="Value × probability of close"
-          testId="tile-expected"
-        />
+        <Tile color="#FFC145" label="Open pipeline value" value={<Money cents={d.tiles.open_pipeline_cents} />} note={`${d.tiles.open_deal_count} open deals`} testId="tile-pipeline" />
+        <Tile color="#F78C6B" label="Expected revenue" value={<Money cents={d.tiles.expected_revenue_cents} />} note="Value × probability of close" testId="tile-expected" />
+        <Tile color="#118AB2" label="Follow-ups waiting" value={overdue + upcoming} note={`${overdue} overdue, ${upcoming} coming up`} testId="tile-followups" />
       </div>
       <div className="grid">
-        <div className="panel c6">
+        <div className="panel c5">
           <div className="hd">
             <h2>Revenue won by month</h2>
             <span className="sub">Last 12 months</span>
           </div>
           <div role="img" aria-label="Line chart of revenue won in each of the last 12 months" style={{ height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={months} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+              <ComposedChart data={months} margin={{ top: 12, right: 14, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="revArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={GREEN} stopOpacity={0.22} />
+                    <stop offset="1" stopColor={GREEN} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: MUTED, fontSize: 11 }} tickLine={false} axisLine={false} interval={0} angle={-35} textAnchor="end" height={46} />
-                <YAxis tick={{ fill: MUTED, fontSize: 11, fontFamily: "JetBrains Mono" }} tickLine={false} axisLine={false} tickFormatter={(v) => formatMoneyShort(v)} width={56} label={{ value: "USD", angle: -90, position: "insideLeft", fill: MUTED, fontSize: 11 }} />
+                <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={0} tickMargin={10} />
+                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v) => formatMoneyShort(v)} width={64} label={{ value: "Revenue won (USD)", angle: -90, position: "insideLeft", fill: MUTED, fontSize: 11, style: { textAnchor: "middle" } }} />
                 <Tooltip content={<ChartTip format={formatMoney} />} cursor={{ stroke: GRID }} />
-                <Line type="monotone" dataKey="revenue_cents" stroke={GREEN} strokeWidth={3} dot={{ r: 3.5, fill: "#fff", stroke: MIDNIGHT, strokeWidth: 1.5 }} activeDot={{ r: 6 }} isAnimationActive={false} />
-              </LineChart>
+                <Area type="linear" dataKey="done" stroke="none" fill="url(#revArea)" isAnimationActive={false} activeDot={false} />
+                <Line type="linear" dataKey="done" stroke={GREEN} strokeWidth={3} strokeLinecap="round" dot={{ r: 3.5, fill: GREEN, stroke: GREEN, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                <Line
+                  type="linear"
+                  dataKey="partial"
+                  stroke={GREEN}
+                  strokeWidth={3}
+                  strokeDasharray="3 6"
+                  strokeLinecap="round"
+                  dot={(p: { cx?: number; cy?: number; index?: number }) =>
+                    p.index === months.length - 1 ? <circle key="now" cx={p.cx} cy={p.cy} r={5} fill="#fff" stroke={GREEN} strokeWidth={2.5} /> : <g key={`blank-${p.index}`} />
+                  }
+                  activeDot={{ r: 6 }}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>
-        <div className="panel c6">
+        <div className="panel c4">
           <div className="hd">
             <h2>Deals won by month</h2>
             <span className="sub">Last 12 months</span>
           </div>
           <div role="img" aria-label="Bar chart of deals won in each of the last 12 months" style={{ height: 250 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={months} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+              <BarChart data={months} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={GRID} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: MUTED, fontSize: 11 }} tickLine={false} axisLine={false} interval={0} angle={-35} textAnchor="end" height={46} />
-                <YAxis allowDecimals={false} tick={{ fill: MUTED, fontSize: 11, fontFamily: "JetBrains Mono" }} tickLine={false} axisLine={false} width={40} label={{ value: "Deals", angle: -90, position: "insideLeft", fill: MUTED, fontSize: 11 }} />
+                <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={false} interval={0} tickMargin={10} />
+                <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} label={{ value: "Deals won", angle: -90, position: "insideLeft", fill: MUTED, fontSize: 11, style: { textAnchor: "middle" } }} />
                 <Tooltip content={<ChartTip format={(n) => `${n} deal${n === 1 ? "" : "s"} won`} />} cursor={{ fill: "rgba(7,59,76,.05)" }} />
-                <Bar dataKey="deals_won" fill={GREEN} radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="deals_won" fill={GREEN} radius={[5, 5, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+                  {months.map((m) => (
+                    <Cell key={m.month} fill={GREEN} fillOpacity={m.current ? 0.55 : 1} />
+                  ))}
+                  <LabelList dataKey="deals_won" position="top" fill={MIDNIGHT} fontSize={11} fontWeight={600} fontFamily="JetBrains Mono" />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
+        <div className="panel c3">
+          <div className="hd">
+            <h2>Expected revenue</h2>
+            <span className="sub">By open stage</span>
+          </div>
+          <div className="donutwrap">
+            <div className="donut" role="img" aria-label="Donut chart of expected revenue by open stage">
+              <PieChart width={176} height={176}>
+                <Pie data={donut} dataKey="expected_revenue_cents" nameKey="stage" innerRadius={62} outerRadius={88} startAngle={90} endAngle={-270} paddingAngle={1} stroke="none" isAnimationActive={false}>
+                  {donut.map((p) => (
+                    <Cell key={p.stage} fill={STAGE_COLORS[p.stage].bar} />
+                  ))}
+                </Pie>
+                <Tooltip content={<PieTip />} />
+              </PieChart>
+              <div className="donut-mid">
+                <b>{formatMoneyShort(expectedTotal)}</b>
+                <span>expected</span>
+              </div>
+            </div>
+            <div className="legend">
+              {d.pipeline.map((p) => (
+                <div key={p.stage}>
+                  <span>
+                    <i style={{ background: STAGE_COLORS[p.stage].bar }} />
+                    {p.stage}
+                  </span>
+                  <b>{formatMoney(p.expected_revenue_cents)}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
-        <div className="panel c6">
+        <div className="panel c4">
+          <div className="hd">
+            <h2>Sales funnel</h2>
+            <span className="sub">Value reaching each stage</span>
+          </div>
+          <div className="funnel" data-testid="funnel">
+            {d.funnel.map((f) => (
+              <div className="bar-row" key={f.stage} title={`${f.stage}: ${formatMoney(f.value_cents)} across ${f.count} deals`}>
+                <span className="lab">{f.stage}</span>
+                <div className="slot">
+                  <div className="fbar" style={{ width: `${Math.max((f.value_cents / funnelMax) * 100, 44)}%`, background: STAGE_COLORS[f.stage].bar, color: STAGE_COLORS[f.stage].ink }}>
+                    <span className="mono">{formatMoney(f.value_cents)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="panel c4">
           <div className="hd">
             <h2>Open pipeline by stage</h2>
-            <span className="sub">Value and expected revenue</span>
+            <span className="sub">Value and expected</span>
           </div>
-          <div className="bars" data-testid="pipeline-visual">
+          <div className="stages" data-testid="pipeline-visual">
             {d.pipeline.map((p) => (
-              <div className="bar-row" key={p.stage}>
-                <div className="top-line">
-                  <span>
-                    {p.stage} <span className="mut">· {p.count}</span>
-                  </span>
-                  <span className="mono">
-                    {formatMoney(p.value_cents)} · expected {formatMoney(p.expected_revenue_cents)}
-                  </span>
+              <div className="bar-row" key={p.stage} title={`${p.stage}: ${formatMoney(p.value_cents)} in ${p.count} deals, expected ${formatMoney(p.expected_revenue_cents)}`}>
+                <span className="lab">{p.stage}</span>
+                <div className="sbar">
+                  <i className="val" style={{ width: `${(p.value_cents / maxPipeline) * 100}%`, background: STAGE_COLORS[p.stage].bar }} />
+                  <i style={{ width: `max(${(p.expected_revenue_cents / maxPipeline) * 100}%, 14px)`, background: STAGE_COLORS[p.stage].bar }} />
                 </div>
-                <div className="track" title={`${p.stage}: ${formatMoney(p.value_cents)}`}>
-                  <i style={{ width: `${(p.value_cents / maxPipeline) * 100}%`, background: STAGE_COLORS[p.stage].bar, opacity: 0.55 }} />
-                  <i className="ev" style={{ width: `${(p.expected_revenue_cents / maxPipeline) * 100}%` }} />
-                </div>
+                <span className="mono">{formatMoney(p.value_cents)}</span>
               </div>
             ))}
           </div>
           <div className="legend-line">
             <span>
               <i style={{ background: "#9FB4BC" }} />
-              Value
-            </span>
-            <span>
-              <i style={{ background: MIDNIGHT }} />
               Expected revenue
             </span>
+            <span>
+              <i style={{ background: "#9FB4BC", opacity: 0.35 }} />
+              Total value
+            </span>
           </div>
         </div>
-        <div className="panel c6">
-          <div className="hd">
-            <h2>Sales funnel</h2>
-            <span className="sub">Value reaching each stage</span>
-          </div>
-          <div className="bars" data-testid="funnel">
-            {d.funnel.map((f) => (
-              <div className="bar-row" key={f.stage}>
-                <div className="top-line">
-                  <span>
-                    {f.stage} <span className="mut">· {f.count}</span>
-                  </span>
-                  <span className="mono">{formatMoney(f.value_cents)}</span>
-                </div>
-                <div className="track" title={`${f.stage}: ${formatMoney(f.value_cents)}`}>
-                  <i style={{ width: `${(f.value_cents / funnelMax) * 100}%`, background: STAGE_COLORS[f.stage].bar }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <FollowUpsAndRecent d={d} overdue={overdue} />
+        <FollowUps data={d.follow_ups} />
+        <Recent d={d} />
       </div>
     </>
   );
 }
 
-function FollowUpsAndRecent({ d }: { d: Dashboard; overdue: number }) {
+function Recent({ d }: { d: Dashboard }) {
   const label = (a: Activity) => (a.kind === "stage_change" ? "Stage change" : a.type[0].toUpperCase() + a.type.slice(1));
   return (
-    <>
-      <FollowUps data={d.follow_ups} />
-      <div className="panel c8">
-        <div className="hd">
-          <h2>Recent activity</h2>
-          <span className="sub">Newest first</span>
-        </div>
-        {d.recent_activity.length === 0 ? (
-          <p className="mut">No activity yet. Log a call, note or email on a contact or deal.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>What happened</th>
-                <th>Record</th>
-                <th style={{ textAlign: "right" }}>When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.recent_activity.map((a) => {
-                const rec = recordOf(a);
-                return (
-                  <tr key={a.id}>
-                    <td>
-                      <span className="typ">
-                        <ActivityIcon activity={a} />
-                        {label(a)}
-                      </span>
-                    </td>
-                    <td>{a.description || <span className="mut">No description</span>}</td>
-                    <td>
-                      <Link className="link" to={rec.to}>
-                        {rec.name}
-                      </Link>
-                    </td>
-                    <td className="mut" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                      {formatDate(a.occurred_at)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+    <div className="panel c12">
+      <div className="hd">
+        <h2>Recent activity</h2>
+        <span className="sub">Newest first</span>
       </div>
-    </>
+      {d.recent_activity.length === 0 ? (
+        <p className="mut">No activity yet. Log a call, note or email on a contact or deal.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>What happened</th>
+              <th>Record</th>
+              <th>Contact</th>
+              <th style={{ textAlign: "right" }}>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.recent_activity.map((a) => {
+              const rec = recordOf(a);
+              return (
+                <tr key={a.id}>
+                  <td>
+                    <span className="typ">
+                      <ActivityIcon activity={a} />
+                      {label(a)}
+                    </span>
+                  </td>
+                  <td>{a.description || <span className="mut">No description</span>}</td>
+                  <td>
+                    <Link className="link" to={rec.to}>
+                      {rec.name}
+                    </Link>
+                  </td>
+                  <td className="mut">{a.deal_id && a.contact_name ? a.contact_name : ""}</td>
+                  <td className="mut" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {formatDate(a.occurred_at)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }

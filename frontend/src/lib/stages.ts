@@ -17,7 +17,7 @@ export const STAGE_PROBABILITY: Record<Stage, number> = {
 
 /** Stage colours from the brand. `ink` is a text colour that passes contrast on `bg`. */
 export const STAGE_COLORS: Record<Stage, { bg: string; ink: string; bar: string }> = {
-  New: { bg: "#C9D6DA", ink: "#073B4C", bar: "#7F9BA6" },
+  New: { bg: "#9FB4BC", ink: "#073B4C", bar: "#9FB4BC" },
   Qualified: { bg: "#118AB2", ink: "#FFFFFF", bar: "#118AB2" },
   Proposal: { bg: "#FFC145", ink: "#073B4C", bar: "#E0A020" },
   Negotiation: { bg: "#F78C6B", ink: "#073B4C", bar: "#F78C6B" },
