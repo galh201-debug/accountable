@@ -1,6 +1,6 @@
 # Status
 
-The MVP is built, phases 0 to 8 of `docs/plan.md`. Phase 9 (the manual walkthrough) is for a person and is not done yet.
+The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manual walkthrough) is for a person and is not done yet.
 
 ## How to run
 
@@ -24,7 +24,7 @@ npm test           runs the spec check, the backend, frontend and end-to-end tes
 | Backend (pytest) | 122 tests |
 | Frontend (Vitest) | 62 tests |
 | End to end (Playwright, installed Chrome) | 42 tests, each also fails on any browser console error |
-| Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/specs.md` has a test that names it |
+| Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/spec.md` has a test that names it |
 
 ## Decisions made while building
 
@@ -53,7 +53,7 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 
 ## Not done
 
-- **Phase 9 manual walkthrough** (R-QA-5). The automated tests cover every action in `docs/intent.md`, but the intent says passing tests is not enough.
+- **Phase 9 manual walkthrough** (R-QA-5). The automated tests cover every action in `docs/spec.md`, but passing tests is not enough (R-QA-5).
 - Mac and Linux runs.
 - 1024 px layout check.
 
@@ -67,3 +67,7 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 
 - Added two Claude Code subagents in `.claude/agents/`: `reviewer` (reviews a branch against `docs/REVIEW.md`) and `ui-check` (checks the running app in the browser). Both were run once on 2026-12-08: `ui-check` on the Dashboard and Pipeline of the `main` app (found sideways page scroll on Pipeline, a scrolling sidebar on Dashboard and brand issues, none fixed yet), `reviewer` on commit `4178c0f` (nothing important, four nits).
 - Added a hook, `.claude/hooks/reviewer_readonly.py`, that blocks any `reviewer` command not on its list of reading commands. Tested on sample commands. The `reviewer` run had no blocked commands, so blocking inside a run is still unconfirmed.
+
+## Documents
+
+- `docs/spec.md` (was `specs.md`) now describes the whole product and is the first thing to read. The MVP's intent and plan are in `docs/changes/mvp/`, kept as written, so the paths inside them are the old ones.

@@ -23,7 +23,7 @@ A hook enforces this. It allows `cat`, `cd`, `echo`, `grep`, `head`, `ls`, `pwd`
 
 1. Read `docs/REVIEW.md` and follow it. It defines the passes, what counts as Important and what counts as a nit. Read `AGENTS.md` too.
 2. Find the changes. Review the branch you were given, or the current branch if none was named, against `main` with `git diff main...<branch>` and `git log main..<branch>`. For the current branch, also include uncommitted work (`git status`, `git diff HEAD`, and read untracked files).
-3. Read the documents the change must match: `docs/specs.md`, and `docs/plan.md` if it exists. `docs/REVIEW.md` calls the first one spec.md. If a document is missing, say so in the report.
+3. Read the documents the change must match: `docs/spec.md`, then `intent.md` and `plan.md` in `docs/changes/<branch name>/` for the branch under review. Do not read other change folders. If a document is missing, say so in the report.
 4. Make a separate pass for each item under "Passes". Read the surrounding code before reporting a problem, so each finding is real.
 
 ## Report
