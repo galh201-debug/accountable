@@ -4,13 +4,16 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## How to run
 
-You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome (Chrome is only for the end-to-end tests).
+You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (only for the end-to-end tests) and [gitleaks](https://github.com/gitleaks/gitleaks) (only for `npm run check`).
 
 ```
 npm install        once, to install the frontend and test tools
 npm run dev        starts the backend (port 8000) and the frontend (port 5173); open http://localhost:5173
 npm run seed       resets the database to the sample data
 npm test           runs the spec check, the backend, frontend and end-to-end tests
+npm run check      formatting, lint, types and secrets, then npm test
+npm run check:quick  the same without the end-to-end tests
+npm run format     fixes the formatting
 ```
 
 - The first `npm run dev` creates `data/accountable.db` and fills it with the sample data. Delete that file, or run `npm run seed`, to start again.
@@ -21,9 +24,9 @@ npm test           runs the spec check, the backend, frontend and end-to-end tes
 
 | Layer | Result |
 | --- | --- |
-| Backend (pytest) | 122 tests |
-| Frontend (Vitest) | 62 tests |
-| End to end (Playwright, installed Chrome) | 42 tests, each also fails on any browser console error |
+| Backend (pytest) | 129 tests, 97% coverage |
+| Frontend (Vitest) | 104 tests, 97% line and 88% function coverage |
+| End to end (Playwright, installed Chrome) | 43 tests, each also fails on any browser console error |
 | Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/spec.md` has a test that names it |
 
 ## Decisions made while building
@@ -67,6 +70,13 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 
 - Added two Claude Code subagents in `.claude/agents/`: `reviewer` (reviews a branch against `docs/REVIEW.md`) and `ui-check` (checks the running app in the browser). Both were run once on 2026-12-08: `ui-check` on the Dashboard and Pipeline of the `main` app (found sideways page scroll on Pipeline, a scrolling sidebar on Dashboard and brand issues, none fixed yet), `reviewer` on commit `4178c0f` (nothing important, four nits).
 - Added a hook, `.claude/hooks/reviewer_readonly.py`, that blocks any `reviewer` command not on its list of reading commands. Tested on sample commands. The `reviewer` run had no blocked commands, so blocking inside a run is still unconfirmed.
+
+## Checks (8 Dec 2026)
+
+- Added `npm run check`, `check:quick` and `format`. See `docs/changes/harness/`.
+- Two exceptions, agreed by Gal: the secret scan of files on disk also skips `.venv`, `node_modules.broken` and `.claude/worktrees` (`gitleaks.toml`), and one lint line is exempt for TanStack Table (`DataTable.tsx`).
+- Fixed along the way: two ways round the `reviewer` read-only hook; deleting an activity and marking a follow-up now show an error when they fail; "1 deals" wording; Enter opens a focused pipeline card.
+- `npm audit` reports advisories in the test tools (Vitest and what it uses). Fixing them means a major upgrade, not done.
 
 ## Documents
 

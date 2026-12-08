@@ -10,14 +10,29 @@ from . import db, rules
 
 # name, website, industry, notes
 ORGANIZATIONS = [
-    ("Northwind Logistics", "northwindlogistics.com", "Logistics", "Regional freight and warehousing. Long-time customer."),
-    ("Brightwave Energy", "brightwaveenergy.com", "Energy", "Solar and battery installer. Decisions go through the CEO."),
+    (
+        "Northwind Logistics",
+        "northwindlogistics.com",
+        "Logistics",
+        "Regional freight and warehousing. Long-time customer.",
+    ),
+    (
+        "Brightwave Energy",
+        "brightwaveenergy.com",
+        "Energy",
+        "Solar and battery installer. Decisions go through the CEO.",
+    ),
     ("Harbor & Pine Foods", "harborpinefoods.com", "Food & Beverage", "Small producer growing into wholesale."),
     ("Lumen Health Partners", "lumenhealth.org", "Healthcare", "Group of six clinics. Slow but steady buyers."),
     ("Cobalt Software", "cobaltsoftware.io", "Software", "Product company. Technical buyers who want detail."),
     ("Ridgeline Construction", "ridgelineconstruction.com", "Construction", None),
     ("Verdant Retail Group", "verdantretail.com", "Retail", "Twelve stores and a growing online shop."),
-    ("Atlas Financial Advisors", "atlasfinancial.com", "Financial Services", "Compliance review needed on every purchase."),
+    (
+        "Atlas Financial Advisors",
+        "atlasfinancial.com",
+        "Financial Services",
+        "Compliance review needed on every purchase.",
+    ),
     ("Sparrow Education", "sparrowedu.org", "Education", "Private school group. Budgets are set in spring."),
     ("Meridian Manufacturing", "meridianmfg.com", "Manufacturing", "Two plants. Interested in automation."),
     ("Tidewater Hospitality", "tidewaterhospitality.com", "Hospitality", None),
@@ -150,11 +165,16 @@ def seed_connection(conn: Connection, today: date) -> None:
     org_ids = []
     for name, website, industry, notes in ORGANIZATIONS:
         org_ids.append(
-            conn.execute(
-                insert(db.organizations).values(
-                    name=name, website=website, industry=industry, notes=notes, created_at=created, updated_at=created
-                )
-            ).inserted_primary_key[0]
+            db.insert_row(
+                conn,
+                db.organizations,
+                name=name,
+                website=website,
+                industry=industry,
+                notes=notes,
+                created_at=created,
+                updated_at=created,
+            )
         )
 
     contact_ids = []
@@ -162,18 +182,18 @@ def seed_connection(conn: Connection, today: date) -> None:
         first, last = name.lower().split(" ")[0], name.lower().split(" ")[-1]
         domain = ORGANIZATIONS[org][1] if org is not None else "example.com"
         contact_ids.append(
-            conn.execute(
-                insert(db.contacts).values(
-                    name=name,
-                    email=f"{first}.{last}@{domain}",
-                    phone=f"+1 555 01{index:02d}",
-                    job_title=title,
-                    status=status,
-                    organization_id=org_ids[org] if org is not None else None,
-                    created_at=created,
-                    updated_at=created,
-                )
-            ).inserted_primary_key[0]
+            db.insert_row(
+                conn,
+                db.contacts,
+                name=name,
+                email=f"{first}.{last}@{domain}",
+                phone=f"+1 555 01{index:02d}",
+                job_title=title,
+                status=status,
+                organization_id=org_ids[org] if org is not None else None,
+                created_at=created,
+                updated_at=created,
+            )
         )
 
     deal_rows = []  # (id, name, contact index, stage, close date)
@@ -181,20 +201,20 @@ def seed_connection(conn: Connection, today: date) -> None:
 
     def add_deal(name, org, contact, stage, dollars, close, probability):
         position_in_stage[stage] = position_in_stage.get(stage, 0) + 1
-        deal_id = conn.execute(
-            insert(db.deals).values(
-                name=name,
-                organization_id=org_ids[org] if org is not None else None,
-                contact_id=contact_ids[contact] if contact is not None else None,
-                stage=stage,
-                value_cents=dollars * 100,
-                probability=rules.default_probability(stage) if probability is None else probability,
-                close_date=close.isoformat(),
-                position=position_in_stage[stage] * rules.POSITION_STEP,
-                created_at=created,
-                updated_at=created,
-            )
-        ).inserted_primary_key[0]
+        deal_id = db.insert_row(
+            conn,
+            db.deals,
+            name=name,
+            organization_id=org_ids[org] if org is not None else None,
+            contact_id=contact_ids[contact] if contact is not None else None,
+            stage=stage,
+            value_cents=dollars * 100,
+            probability=rules.default_probability(stage) if probability is None else probability,
+            close_date=close.isoformat(),
+            position=position_in_stage[stage] * rules.POSITION_STEP,
+            created_at=created,
+            updated_at=created,
+        )
         deal_rows.append((deal_id, name, contact, stage, close))
 
     for name, org, contact, stage, dollars, (months_ago, day) in CLOSED_DEALS:

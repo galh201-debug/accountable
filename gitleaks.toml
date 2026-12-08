@@ -1,0 +1,13 @@
+# Used for the scan of the files on disk only. The scan of git history uses the default rules,
+# so a .env that ever got committed is still reported.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env, and downloaded or duplicate files that are not part of the repo"
+paths = [
+  '''^\.env$''',
+  '''(^|/)\.venv/''',
+  '''(^|/)node_modules\.broken/''',
+  '''^\.claude/worktrees/''',
+]

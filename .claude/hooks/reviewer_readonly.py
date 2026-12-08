@@ -16,68 +16,101 @@ GIT_BLOCKED_OPTIONS = ("--output", "--ext-diff")
 HARMLESS_REDIRECTS = ("2>/dev/null", "2>&1")
 
 
-def split_commands(line):
-    """Split a shell line into commands, each a list of words, as bash would."""
-    commands, words, word, quote = [], [], None, None
-    i = 0
+class _LineSplitter:
+    """Reads a shell line one piece at a time, collecting words into commands."""
 
-    def end_word():
-        nonlocal word
-        if word is not None:
-            words.append(word)
-            word = None
+    def __init__(self, line):
+        self.line = line
+        self.commands = []
+        self.words = []
+        self.word = None  # None between words, so that '' still counts as a word
+        self.quote = None
 
-    def end_command():
-        nonlocal words
-        end_word()
-        if words:
-            commands.append(words)
-            words = []
-
-    while i < len(line):
-        char = line[i]
-        if char in "\r\n":
+    def split(self):
+        # Checked up front: bash joins "a\<newline>b" into "ab", which could hide a blocked option.
+        if "\r" in self.line or "\n" in self.line:
             raise ValueError("use one line per command")
-        if quote == "'":
-            if char == "'":
-                quote = None
-            else:
-                word += char
-        elif char == "\\":
-            word = (word or "") + line[i + 1 : i + 2]
-            i += 1
-        elif char == "`" or (char == "$" and (quote is None or line[i + 1 : i + 2] in ("(", "{"))):
+        i = 0
+        while i < len(self.line):
+            i += self._read(i)
+        if self.quote:
+            raise ValueError("unclosed quote")
+        self._end_command()
+        return self.commands
+
+    def _read(self, i):
+        """Handle what starts at position i and return how many characters it took."""
+        char = self.line[i]
+        if self.quote == "'":
+            self._read_quoted(char)
+            return 1
+        if char == "\\":
+            self._add(self.line[i + 1 : i + 2])
+            return 2
+        self._reject_expansion(i)
+        if self.quote == '"':
+            self._read_quoted(char)
+            return 1
+        return self._read_unquoted(i)
+
+    def _reject_expansion(self, i):
+        char, following = self.line[i], self.line[i + 1 : i + 2]
+        # Inside double quotes only a closing "$" is literal: even "$_" can smuggle in a blocked option.
+        if char == "`" or (char == "$" and (self.quote is None or following != '"')):
             raise ValueError("command substitution and variables are not allowed")
-        elif quote == '"':
-            if char == '"':
-                quote = None
-            else:
-                word += char
-        elif char in "'\"":
-            quote = char
-            word = word or ""
-        elif word is None and (redirect := next((r for r in HARMLESS_REDIRECTS if line.startswith(r, i)), None)):
-            end = i + len(redirect)
-            if line[end : end + 1] not in ("", " ", "|", ";", "&"):
-                raise ValueError("redirecting to a file is not allowed")
-            i = end - 1
-        elif line[i : i + 2] in ("&&", "||"):
-            end_command()
-            i += 1
+
+    def _read_quoted(self, char):
+        if char == self.quote:
+            self.quote = None
+        else:
+            self._add(char)
+
+    def _read_unquoted(self, i):
+        char = self.line[i]
+        if char in "'\"":
+            self.quote = char
+            self._add("")
+        elif self.word is None and (
+            redirect := next((r for r in HARMLESS_REDIRECTS if self.line.startswith(r, i)), None)
+        ):
+            self._check_redirect_ends(i + len(redirect))
+            return len(redirect)
+        elif self.line[i : i + 2] in ("&&", "||"):
+            self._end_command()
+            return 2
         elif char in "|;":
-            end_command()
+            self._end_command()
         elif char in "<>&(){}":
             raise ValueError(f"'{char}' is not allowed outside quotes")
         elif char in " \t":
-            end_word()
+            self._end_word()
         else:
-            word = (word or "") + char
-        i += 1
+            self._add(char)
+        return 1
 
-    if quote:
-        raise ValueError("unclosed quote")
-    end_command()
-    return commands
+    def _check_redirect_ends(self, end):
+        """Refuse a longer target that only starts like a harmless one, such as 2>/dev/nullx."""
+        if self.line[end : end + 1] not in ("", " ", "|", ";", "&"):
+            raise ValueError("redirecting to a file is not allowed")
+
+    def _add(self, text):
+        self.word = (self.word or "") + text
+
+    def _end_word(self):
+        if self.word is not None:
+            self.words.append(self.word)
+            self.word = None
+
+    def _end_command(self):
+        self._end_word()
+        if self.words:
+            self.commands.append(self.words)
+            self.words = []
+
+
+def split_commands(line):
+    """Split a shell line into commands, each a list of words, as bash would."""
+    return _LineSplitter(line).split()
 
 
 def check(line):
@@ -104,4 +137,4 @@ if __name__ == "__main__":
         check(json.load(sys.stdin)["tool_input"]["command"])
     except Exception as error:  # when in doubt, block
         print(f"Blocked, the reviewer is read-only: {error}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from error

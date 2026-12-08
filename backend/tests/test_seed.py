@@ -2,12 +2,12 @@
 
 from datetime import date, datetime, timedelta
 
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend.app import db, seed
 from backend.app.main import create_app
 from backend.tests.conftest import NOW, TODAY, Api
-from fastapi.testclient import TestClient
 
 
 def test_R_SEED_1_sizes(seeded):
@@ -84,7 +84,7 @@ def _snapshot(api: Api, today: date) -> dict:
                         continue
                     if key in ("close_date", "follow_up_date") and value:
                         value = (date.fromisoformat(value) - today).days
-                    if key == "occurred_at" and value:
+                    elif key == "occurred_at" and value:
                         value = (datetime.fromisoformat(value).date() - today).days
                     clean[key] = value
                 rows.append(clean)

@@ -17,33 +17,44 @@ interface Props {
   onClose: () => void;
 }
 
+function activityDefaults(activity?: Activity): ActivityForm {
+  return {
+    type: activity?.type ?? "note",
+    description: activity?.description ?? "",
+    occurred_on: activity ? activity.occurred_at.slice(0, 10) : today(),
+    follow_up_date: activity?.follow_up_date ?? "",
+  };
+}
+
+/** The form asks for a day only: an edit keeps the original time of day, a new activity takes the current one. */
+function timeOfDay(activity?: Activity): string {
+  return activity ? activity.occurred_at.slice(11, 19) : new Date().toTimeString().slice(0, 8);
+}
+
+function toActivityBody(values: ActivityForm, time: string): Record<string, unknown> {
+  return {
+    type: values.type,
+    description: values.description || null,
+    occurred_at: `${values.occurred_on}T${time}`,
+    follow_up_date: values.follow_up_date || null,
+  };
+}
+
 export function ActivityFormPanel({ activity, contactId = null, dealId = null, onClose }: Props) {
   const save = useSaveActivity();
   const [formError, setFormError] = useState<string | null>(null);
-  const time = activity ? activity.occurred_at.slice(11, 19) : new Date().toTimeString().slice(0, 8);
+  const time = timeOfDay(activity);
   const form = useForm<ActivityForm>({
     resolver: zodResolver(activitySchema as never) as never,
-    defaultValues: {
-      type: activity?.type ?? "note",
-      description: activity?.description ?? "",
-      occurred_on: activity ? activity.occurred_at.slice(0, 10) : today(),
-      follow_up_date: activity?.follow_up_date ?? "",
-    },
+    defaultValues: activityDefaults(activity),
   });
   const errors = form.formState.errors;
 
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const body: Record<string, unknown> = {
-      type: values.type,
-      description: values.description || null,
-      occurred_at: `${values.occurred_on}T${time}`,
-      follow_up_date: values.follow_up_date || null,
-    };
-    if (!activity) {
-      body.contact_id = contactId;
-      body.deal_id = dealId;
-    }
+    const fields = toActivityBody(values, time);
+    // Only a new activity is attached to a contact or deal; an edit leaves its links alone.
+    const body = activity ? fields : { ...fields, contact_id: contactId, deal_id: dealId };
     try {
       await save.mutateAsync({ id: activity?.id, body });
       onClose();
@@ -98,6 +109,11 @@ export function DeleteActivityDialog({ activity, onClose }: { activity: Activity
   return (
     <Dialog title={`Delete this ${activity.type}?`} onClose={onClose}>
       <p>The {activity.type} will be removed from the timeline. This can't be undone.</p>
+      {remove.isError && (
+        <div className="form-error" role="alert">
+          {remove.error.message}
+        </div>
+      )}
       <div className="footer">
         <button type="button" className="btn btn-quiet" onClick={onClose}>
           Cancel

@@ -21,11 +21,28 @@ function useFocusOnOpen() {
   return ref;
 }
 
+/** Click-outside-to-close, for pointers only: keyboard users have Escape and the Close or Cancel button. */
+function Backdrop({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      className="scrim-dismiss"
+      tabIndex={-1}
+      aria-hidden="true"
+      onMouseDown={(e) => {
+        e.preventDefault(); // so the press cannot take focus away from where closing returns it
+        onClose();
+      }}
+    />
+  );
+}
+
 export function SidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEscape(onClose);
   const ref = useFocusOnOpen();
   return (
-    <div className="scrim right" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim right">
+      <Backdrop onClose={onClose} />
       <div className="side" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2>{title}</h2>
@@ -43,7 +60,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useEscape(onClose);
   const ref = useFocusOnOpen();
   return (
-    <div className="scrim center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="scrim center">
+      <Backdrop onClose={onClose} />
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <h2>{title}</h2>
         {children}

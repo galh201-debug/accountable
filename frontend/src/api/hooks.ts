@@ -87,11 +87,12 @@ export function useRemoveActivity() {
   return useMutation({ mutationFn: (id: number) => api("DELETE", `/activities/${id}`), onSettled: refresh });
 }
 
-export function useFollowUpDone() {
+export function useFollowUpDone(onError: (message: string) => void) {
   const refresh = useRefreshAll();
   return useMutation({
     mutationFn: ({ id, done }: { id: number; done: boolean }) =>
       api<Activity>(done ? "POST" : "DELETE", `/activities/${id}/done`),
+    onError: (error) => onError(error.message || "The follow-up was not changed. Try again."),
     onSettled: refresh,
   });
 }

@@ -56,10 +56,8 @@ def now_iso(now: datetime) -> str:
 
 def place_between(prev: float | None, nxt: float | None) -> float:
     """A position between two neighbours (None means the edge of the column)."""
-    if prev is None and nxt is None:
-        return POSITION_STEP
     if prev is None:
-        return nxt - POSITION_STEP
+        return POSITION_STEP if nxt is None else nxt - POSITION_STEP
     if nxt is None:
         return prev + POSITION_STEP
     return (prev + nxt) / 2

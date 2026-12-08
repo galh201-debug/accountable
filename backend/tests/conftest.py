@@ -9,10 +9,10 @@ from pathlib import Path
 os.environ["ACCOUNTABLE_TESTING"] = "1"
 os.environ["ACCOUNTABLE_DB"] = str(Path(tempfile.gettempdir()) / "accountable-tests" / "default.db")
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
 
-from backend.app.main import create_app  # noqa: E402
+from backend.app.main import create_app
 
 TODAY = date(2026, 3, 15)
 NOW = datetime(2026, 3, 15, 10, 30, 0)

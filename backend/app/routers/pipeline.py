@@ -1,10 +1,18 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from .. import db, queries, rules
-from ..deps import get_conn, get_today
+from ..deps import Conn, Today
 
 router = APIRouter(tags=["pipeline"])
 d = db.deals
+
+
+def _totals(deals: list[dict]) -> dict[str, int]:
+    return {
+        "count": len(deals),
+        "value_cents": sum(x["value_cents"] for x in deals),
+        "expected_revenue_cents": sum(x["expected_revenue_cents"] for x in deals),
+    }
 
 
 def board(conn, today) -> dict:
@@ -13,27 +21,11 @@ def board(conn, today) -> dict:
     columns = {stage: [] for stage in rules.STAGES}
     for row in rows:
         columns[row.stage].append(queries.deal_json(row, today))
-    stages = []
-    for stage in rules.STAGES:
-        deals = columns[stage]
-        stages.append(
-            {
-                "stage": stage,
-                "count": len(deals),
-                "value_cents": sum(x["value_cents"] for x in deals),
-                "expected_revenue_cents": sum(x["expected_revenue_cents"] for x in deals),
-                "deals": deals,
-            }
-        )
-    open_columns = [s for s in stages if rules.is_open(s["stage"])]
-    totals = {
-        "count": sum(s["count"] for s in open_columns),
-        "value_cents": sum(s["value_cents"] for s in open_columns),
-        "expected_revenue_cents": sum(s["expected_revenue_cents"] for s in open_columns),
-    }
-    return {"stages": stages, "totals": totals}
+    stages = [{"stage": stage, **_totals(deals), "deals": deals} for stage, deals in columns.items()]
+    open_deals = [deal for stage in rules.OPEN_STAGES for deal in columns[stage]]
+    return {"stages": stages, "totals": _totals(open_deals)}
 
 
 @router.get("/pipeline")
-def get_pipeline(conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
+def get_pipeline(conn: Conn, today: Today):
     return board(conn, today)

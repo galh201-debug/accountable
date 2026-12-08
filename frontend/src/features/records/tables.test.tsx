@@ -7,7 +7,13 @@ import { ContactsPage, DealsPage, OrganizationsPage } from "./ListPages";
 afterEach(() => vi.unstubAllGlobals());
 
 const org = (id: number, name: string, industry: string, contacts = 0, deals = 0) => ({
-  id, name, industry, website: null, notes: null, contact_count: contacts, deal_count: deals,
+  id,
+  name,
+  industry,
+  website: null,
+  notes: null,
+  contact_count: contacts,
+  deal_count: deals,
 });
 
 const names = () =>
@@ -16,7 +22,13 @@ const names = () =>
     .slice(1)
     .map((row) => within(row).getAllByRole("cell")[0].textContent);
 
-async function organizations(rows = [org(1, "Cobalt", "Software", 3, 1), org(2, "Atlas", "Finance", 1, 2), org(3, "Meridian", "Manufacturing", 2, 0)]) {
+async function organizations(
+  rows = [
+    org(1, "Cobalt", "Software", 3, 1),
+    org(2, "Atlas", "Finance", 1, 2),
+    org(3, "Meridian", "Manufacturing", 2, 0),
+  ],
+) {
   mockFetch({ "GET /organizations": () => rows });
   renderApp(<OrganizationsPage />);
   await screen.findByText("Cobalt");
@@ -83,7 +95,12 @@ describe("R-TBL-7 empty and no-match states", () => {
 describe("R-TBL-3 contacts status filter", () => {
   it("shows only the chosen status, combined with search", async () => {
     mockFetch({
-      "GET /contacts": () => [contact(1, "Ada Lead", "lead"), contact(2, "Bo Qualified", "qualified"), contact(3, "Cy Customer", "customer"), contact(4, "Di Lead", "lead")],
+      "GET /contacts": () => [
+        contact(1, "Ada Lead", "lead"),
+        contact(2, "Bo Qualified", "qualified"),
+        contact(3, "Cy Customer", "customer"),
+        contact(4, "Di Lead", "lead"),
+      ],
     });
     renderApp(<ContactsPage />);
     await screen.findByText("Ada Lead");
@@ -125,7 +142,15 @@ describe("R-TBL-6 deals table and the Late tag", () => {
     renderApp(<DealsPage />);
     await screen.findByText("D");
     const headings = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
-    expect(headings.slice(0, 7)).toEqual(["Name", "Organization", "Main contact", "Stage", "Value", "Probability", "Expected close"]);
+    expect(headings.slice(0, 7)).toEqual([
+      "Name",
+      "Organization",
+      "Main contact",
+      "Stage",
+      "Value",
+      "Probability",
+      "Expected close",
+    ]);
     expect(screen.getByText("$12,400 USD")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
     expect(screen.getByText("Negotiation")).toBeInTheDocument();
@@ -148,7 +173,10 @@ describe("R-QA-4 loading and error states", () => {
   });
 
   it("says what happened and offers a retry when the server can't be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+    );
     renderApp(<DealsPage />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/can't reach the server/i);
@@ -156,7 +184,9 @@ describe("R-QA-4 loading and error states", () => {
   });
 
   it("shows the server's own message on an error response", async () => {
-    mockFetch({ "GET /deals": () => new Response(JSON.stringify({ detail: "Database is locked", fields: {} }), { status: 500 }) });
+    mockFetch({
+      "GET /deals": () => new Response(JSON.stringify({ detail: "Database is locked", fields: {} }), { status: 500 }),
+    });
     renderApp(<DealsPage />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Database is locked"));
   });

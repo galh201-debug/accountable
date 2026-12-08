@@ -102,7 +102,13 @@ function ActivityPanels({
   );
 }
 
-function Loaded<T>({ query, children }: { query: { data?: T; isLoading: boolean; isError: boolean; error: unknown; refetch: () => void }; children: (data: T) => ReactNode }) {
+function Loaded<T>({
+  query,
+  children,
+}: {
+  query: { data?: T; isLoading: boolean; isError: boolean; error: unknown; refetch: () => void };
+  children: (data: T) => ReactNode;
+}) {
   if (query.isLoading) return <Loading />;
   if (query.isError || !query.data) return <ErrorState error={query.error} retry={query.refetch} />;
   return <>{children(query.data)}</>;
@@ -298,7 +304,11 @@ export function DealPage() {
               <h2>Timeline</h2>
               <span className="sub">Newest first</span>
             </div>
-            <Timeline items={deal.timeline} onEdit={(a) => setPanel({ edit: a })} onDelete={(a) => setPanel({ remove: a })} />
+            <Timeline
+              items={deal.timeline}
+              onEdit={(a) => setPanel({ edit: a })}
+              onDelete={(a) => setPanel({ remove: a })}
+            />
           </div>
           {panel === "edit" && <DealFormPanel deal={deal} onClose={() => setPanel(null)} />}
           {panel === "delete" && (

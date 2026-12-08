@@ -13,12 +13,27 @@
     "seed": "uv run python -m backend.app.cli_seed",
     "test": "npm run test:spec && npm run test:backend && npm run test:frontend && npm run test:e2e",
     "test:spec": "node scripts/check-spec-coverage.mjs",
-    "test:backend": "uv run pytest -q",
+    "test:backend": "uv run pytest -q --cov=backend/app --cov-branch --cov-report=term-missing --cov-fail-under=80",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "check": "npm run check:static && npm test",
+    "check:quick": "npm run check:static && npm run test:spec && npm run test:backend && npm run test:frontend",
+    "check:static": "npm run check:format && npm run check:lint && npm run check:types && npm run check:secrets",
+    "check:format": "prettier --check frontend e2e scripts eslint.config.mjs && uv run ruff format --check backend .claude/hooks",
+    "check:lint": "eslint --max-warnings 0 frontend e2e scripts eslint.config.mjs && uv run ruff check backend .claude/hooks",
+    "check:types": "npm run typecheck --workspace frontend && tsc -p e2e && uv run ty check backend .claude/hooks",
+    "check:secrets": "gitleaks git --redact --no-banner . && gitleaks dir --redact --no-banner --config gitleaks.toml .",
+    "format": "prettier --write frontend e2e scripts eslint.config.mjs && uv run ruff format backend .claude/hooks"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.50.0",
-    "concurrently": "^9.0.0"
+    "concurrently": "^9.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
   }
 }

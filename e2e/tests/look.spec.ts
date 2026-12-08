@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import type { Contact, Deal, Organization } from "../../frontend/src/api/types";
 import { api, expect, test } from "./fixtures";
 
 // Success criterion 7 is judged by eye. This spec takes a picture of every screen into e2e/screenshots
@@ -9,9 +10,9 @@ const OUT = resolve(__dirname, "..", "screenshots");
 
 test("every screen renders, and a picture of each is saved for a visual check", async ({ page }) => {
   mkdirSync(OUT, { recursive: true });
-  const org = (await api(page, "/organizations"))[0];
-  const contact = (await api(page, "/contacts"))[0];
-  const deal = (await api(page, "/deals")).find((d: any) => d.name === "Battery storage install");
+  const org = (await api<Organization[]>(page, "/organizations"))[0];
+  const contact = (await api<Contact[]>(page, "/contacts"))[0];
+  const deal = (await api<Deal[]>(page, "/deals")).find((d) => d.name === "Battery storage install");
   const screens: [string, string, RegExp][] = [
     ["dashboard", "/", /Dashboard/],
     ["organizations", "/organizations", /Organizations/],
@@ -20,7 +21,7 @@ test("every screen renders, and a picture of each is saved for a visual check", 
     ["pipeline", "/pipeline", /Pipeline/],
     ["organization-detail", `/organizations/${org.id}`, new RegExp(org.name)],
     ["contact-detail", `/contacts/${contact.id}`, new RegExp(contact.name)],
-    ["deal-detail", `/deals/${deal.id}`, /Battery storage install/],
+    ["deal-detail", `/deals/${deal!.id}`, /Battery storage install/],
   ];
   for (const [name, path, heading] of screens) {
     await page.goto(path);
@@ -49,7 +50,11 @@ test("R-QA-3 every control can be reached with the keyboard and shows where focu
     const info = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
       const style = getComputedStyle(el);
-      return { tag: el.tagName, label: el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30) ?? "", outline: `${style.outlineStyle} ${style.outlineWidth}` };
+      return {
+        tag: el.tagName,
+        label: el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30) ?? "",
+        outline: `${style.outlineStyle} ${style.outlineWidth}`,
+      };
     });
     seen.add(`${info.tag}:${info.label}`);
     outlines.add(info.outline);

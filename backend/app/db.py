@@ -16,8 +16,9 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    insert,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = ROOT / "data" / "accountable.db"
@@ -112,3 +113,8 @@ def make_engine(path: Path) -> Engine:
 
 def create_tables(engine: Engine) -> None:
     metadata.create_all(engine)
+
+
+def insert_row(conn: Connection, table: Table, /, **values: object) -> int:
+    """Insert one row and return its new id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()

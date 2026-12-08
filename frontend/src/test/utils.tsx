@@ -52,7 +52,7 @@ export function deal(id: number, name: string, stage: Stage, valueDollars: numbe
     stage,
     value_cents: valueDollars * 100,
     probability,
-    expected_revenue_cents: Math.round(valueDollars * 100 * probability / 100),
+    expected_revenue_cents: Math.round((valueDollars * 100 * probability) / 100),
     close_date: "2026-04-01",
     position: id * 1000,
     late: false,
@@ -61,7 +61,12 @@ export function deal(id: number, name: string, stage: Stage, valueDollars: numbe
 }
 
 export function boardOf(deals: Deal[]): Board {
-  const columns = STAGES.map((stage) => columnWithTotals(stage, deals.filter((d) => d.stage === stage)));
+  const columns = STAGES.map((stage) =>
+    columnWithTotals(
+      stage,
+      deals.filter((d) => d.stage === stage),
+    ),
+  );
   return { stages: columns, totals: boardTotals(columns) };
 }
 

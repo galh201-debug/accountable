@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { useForm, type FieldValues, type Path, type UseFormRegisterReturn, type UseFormReturn } from "react-hook-form";
 import type { ZodType } from "zod";
 import { ApiError } from "../../api/client";
 import { useContacts, useOrganizations, useSave, type Resource } from "../../api/hooks";
@@ -96,12 +96,13 @@ function FormPanel<V extends FieldValues>({
   );
 }
 
-const err = (form: UseFormReturn<any>, name: string) => (form.formState.errors[name]?.message as string | undefined);
+const err = <V extends FieldValues>(form: UseFormReturn<V>, name: Path<V>) =>
+  form.getFieldState(name, form.formState).error?.message;
 
-function OrganizationSelect({ form, name = "organization_id" }: { form: UseFormReturn<any>; name?: string }) {
+function OrganizationSelect({ field }: { field: UseFormRegisterReturn }) {
   const { data: organizations = [] } = useOrganizations();
   return (
-    <select id={name} {...form.register(name)}>
+    <select id={field.name} {...field}>
       <option value="">No organization</option>
       {organizations.map((o) => (
         <option key={o.id} value={o.id}>
@@ -148,6 +149,20 @@ export function OrganizationFormPanel({ organization, onClose }: { organization?
   );
 }
 
+/** A select's value: the record's own link, else the one suggested by where the form was opened. */
+const linkedId = (own?: number | null, suggested?: number) => String(own ?? suggested ?? "");
+
+function contactDefaults(contact?: Contact, defaultOrganizationId?: number): ContactForm {
+  return {
+    name: contact?.name ?? "",
+    status: contact?.status ?? "lead",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: linkedId(contact?.organization_id, defaultOrganizationId),
+  };
+}
+
 export function ContactFormPanel({
   contact,
   onClose,
@@ -163,14 +178,7 @@ export function ContactFormPanel({
       resource="contacts"
       id={contact?.id}
       schema={contactSchema}
-      defaults={{
-        name: contact?.name ?? "",
-        status: contact?.status ?? "lead",
-        email: contact?.email ?? "",
-        phone: contact?.phone ?? "",
-        job_title: contact?.job_title ?? "",
-        organization_id: String(contact?.organization_id ?? defaultOrganizationId ?? ""),
-      }}
+      defaults={contactDefaults(contact, defaultOrganizationId)}
       toBody={toContactBody}
       onClose={onClose}
     >
@@ -200,12 +208,39 @@ export function ContactFormPanel({
             </Field>
           </div>
           <Field id="organization_id" label="Organization">
-            <OrganizationSelect form={form} />
+            <OrganizationSelect field={form.register("organization_id")} />
           </Field>
         </>
       )}
     </FormPanel>
   );
+}
+
+interface DealStartingPoint {
+  deal?: Deal;
+  defaultStage: Stage;
+  defaultOrganizationId?: number;
+  defaultContactId?: number;
+}
+
+function dealDefaults({ deal, defaultStage, defaultOrganizationId, defaultContactId }: DealStartingPoint): DealForm {
+  const stage = deal?.stage ?? defaultStage;
+  return {
+    name: deal?.name ?? "",
+    stage,
+    value: deal ? centsToDollars(deal.value_cents) : "",
+    probability: String(deal?.probability ?? STAGE_PROBABILITY[stage]),
+    close_date: deal?.close_date ?? "",
+    organization_id: linkedId(deal?.organization_id, defaultOrganizationId),
+    contact_id: linkedId(deal?.contact_id, defaultContactId),
+  };
+}
+
+/** A blank probability is left out, so the server applies the stage's usual one. */
+function toDealRequest(values: DealForm): Record<string, unknown> {
+  const body: Record<string, unknown> = toDealBody(values);
+  if (body.probability === null) delete body.probability;
+  return body;
 }
 
 export function DealFormPanel({
@@ -222,27 +257,14 @@ export function DealFormPanel({
   onClose: () => void;
 }) {
   const { data: contacts = [] } = useContacts();
-  const startStage = deal?.stage ?? defaultStage;
   return (
     <FormPanel<DealForm>
       title={deal ? "Edit deal" : "Add deal"}
       resource="deals"
       id={deal?.id}
       schema={dealSchema}
-      defaults={{
-        name: deal?.name ?? "",
-        stage: startStage,
-        value: deal ? centsToDollars(deal.value_cents) : "",
-        probability: String(deal?.probability ?? STAGE_PROBABILITY[startStage]),
-        close_date: deal?.close_date ?? "",
-        organization_id: String(deal?.organization_id ?? defaultOrganizationId ?? ""),
-        contact_id: String(deal?.contact_id ?? defaultContactId ?? ""),
-      }}
-      toBody={(values) => {
-        const body: Record<string, unknown> = toDealBody(values);
-        if (body.probability === null) delete body.probability;
-        return body;
-      }}
+      defaults={dealDefaults({ deal, defaultStage, defaultOrganizationId, defaultContactId })}
+      toBody={toDealRequest}
       fieldMap={{ value_cents: "value" }}
       onClose={onClose}
     >
@@ -272,7 +294,12 @@ export function DealFormPanel({
             </Field>
           </div>
           <div className="row2">
-            <Field id="probability" label="Probability (%)" error={err(form, "probability")} hint="Resets when the stage changes">
+            <Field
+              id="probability"
+              label="Probability (%)"
+              error={err(form, "probability")}
+              hint="Resets when the stage changes"
+            >
               <input id="probability" inputMode="numeric" {...form.register("probability")} />
             </Field>
             <Field id="close_date" label="Expected close date">
@@ -280,7 +307,7 @@ export function DealFormPanel({
             </Field>
           </div>
           <Field id="organization_id" label="Organization">
-            <OrganizationSelect form={form} />
+            <OrganizationSelect field={form.register("organization_id")} />
           </Field>
           <Field id="contact_id" label="Main contact">
             <select id="contact_id" {...form.register("contact_id")}>

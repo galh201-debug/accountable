@@ -1,13 +1,18 @@
+import type { Contact, Deal } from "../../frontend/src/api/types";
 import { api, expect, rowByName, test } from "./fixtures";
 
 // Success criterion 3: filter contacts by status, and each record's page shows what it links to.
 
 test("R-TBL-3 the contacts status filter shows only that status", async ({ page }) => {
-  const contacts = await api(page, "/contacts");
+  const contacts = await api<Contact[]>(page, "/contacts");
   await page.goto("/contacts");
-  for (const [button, status] of [["Lead", "lead"], ["Qualified", "qualified"], ["Customer", "customer"]] as const) {
+  for (const [button, status] of [
+    ["Lead", "lead"],
+    ["Qualified", "qualified"],
+    ["Customer", "customer"],
+  ] as const) {
     await page.getByRole("button", { name: button, exact: true }).click();
-    const expected = contacts.filter((c: any) => c.status === status).length;
+    const expected = contacts.filter((c) => c.status === status).length;
     await expect(page.getByRole("row")).toHaveCount(expected + 1);
     const statusCells = await page.locator("tbody td:nth-child(6)").allTextContents();
     expect(new Set(statusCells.map((s) => s.trim()))).toEqual(new Set([status]));
@@ -62,9 +67,9 @@ test("deleting from a detail page asks first and returns to the list", async ({ 
 });
 
 test("R-DATA-6 deleting a contact clears it from its deals, which stay", async ({ page }) => {
-  const deals = await api(page, "/deals");
-  const deal = deals.find((d: any) => d.name === "Fleet tracking rollout");
-  expect(deal.contact_name).toBe("Maya Okafor");
+  const deals = await api<Deal[]>(page, "/deals");
+  const deal = deals.find((d) => d.name === "Fleet tracking rollout");
+  expect(deal!.contact_name).toBe("Maya Okafor");
   await page.goto("/contacts");
   await page.getByRole("button", { name: "Delete Maya Okafor" }).click();
   await expect(page.getByRole("dialog")).toContainText("deal");

@@ -29,8 +29,8 @@ def known(api):
 
 def test_R_DASH_1_won_by_month_covers_the_last_12_months_oldest_first(known):
     months = known.get("/dashboard")["won_by_month"]
-    assert [m["month"] for m in months][0] == "2025-04"
-    assert [m["month"] for m in months][-1] == "2026-03"
+    assert months[0]["month"] == "2025-04"
+    assert months[-1]["month"] == "2026-03"
     assert len(months) == 12
 
 
@@ -62,7 +62,10 @@ def test_R_DASH_2_pipeline_by_stage_has_open_stages_only(known):
     pipeline = known.get("/dashboard")["pipeline"]
     assert [p["stage"] for p in pipeline] == ["New", "Qualified", "Proposal", "Negotiation"]
     assert pipeline[3] == {
-        "stage": "Negotiation", "count": 2, "value_cents": 13_000 * DOLLAR, "expected_revenue_cents": 9_100 * DOLLAR,
+        "stage": "Negotiation",
+        "count": 2,
+        "value_cents": 13_000 * DOLLAR,
+        "expected_revenue_cents": 9_100 * DOLLAR,
     }
     assert pipeline[0]["value_cents"] == 1_000 * DOLLAR and pipeline[0]["expected_revenue_cents"] == 50 * DOLLAR
 
@@ -105,7 +108,12 @@ def test_R_DASH_4_recent_activity_is_limited_to_ten(api):
 
 def test_R_DASH_5_follow_ups_split_into_overdue_and_upcoming(api):
     contact = api.contact("A")
-    for text, due in [("late2", "2026-03-10"), ("late1", "2026-03-14"), ("today", "2026-03-15"), ("soon", "2026-03-18")]:
+    for text, due in [
+        ("late2", "2026-03-10"),
+        ("late1", "2026-03-14"),
+        ("today", "2026-03-15"),
+        ("soon", "2026-03-18"),
+    ]:
         api.activity(contact_id=contact["id"], description=text, follow_up_date=due)
     api.activity(contact_id=contact["id"], description="no follow-up")
     follow_ups = api.get("/dashboard")["follow_ups"]
@@ -146,7 +154,10 @@ def test_R_DASH_6_a_new_follow_up_shows_up(api):
 def test_R_DASH_6_empty_database_gives_zeroes_not_errors(api):
     dashboard = api.get("/dashboard")
     assert dashboard["tiles"] == {
-        "revenue_won_month_cents": 0, "deals_won_month": 0, "open_pipeline_cents": 0,
-        "expected_revenue_cents": 0, "open_deal_count": 0,
+        "revenue_won_month_cents": 0,
+        "deals_won_month": 0,
+        "open_pipeline_cents": 0,
+        "expected_revenue_cents": 0,
+        "open_deal_count": 0,
     }
     assert all(f["value_cents"] == 0 for f in dashboard["funnel"])

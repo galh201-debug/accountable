@@ -32,7 +32,14 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function Page({ title, count, noun, onAdd, query, children }: {
+function Page({
+  title,
+  count,
+  noun,
+  onAdd,
+  query,
+  children,
+}: {
   title: string;
   count?: number;
   noun: string;
@@ -45,7 +52,13 @@ function Page({ title, count, noun, onAdd, query, children }: {
       <PageTop title={title} sub={count === undefined ? undefined : `${count} ${noun}${count === 1 ? "" : "s"}`}>
         <AddButton label={`Add ${noun}`} onClick={onAdd} />
       </PageTop>
-      {query.isLoading ? <Loading label={`Loading ${title.toLowerCase()}`} /> : query.isError ? <ErrorState error={query.error} retry={query.refetch} /> : children}
+      {query.isLoading ? (
+        <Loading label={`Loading ${title.toLowerCase()}`} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} retry={query.refetch} />
+      ) : (
+        children
+      )}
     </>
   );
 }
@@ -68,7 +81,13 @@ export function OrganizationsPage() {
   const query = useOrganizations();
   const [mode, setMode] = useState<Editing<Organization>>(null);
   return (
-    <Page title="Organizations" noun="organization" count={query.data?.length} onAdd={() => setMode({ kind: "add" })} query={query}>
+    <Page
+      title="Organizations"
+      noun="organization"
+      count={query.data?.length}
+      onAdd={() => setMode({ kind: "add" })}
+      query={query}
+    >
       <DataTable
         rows={query.data ?? []}
         columns={orgColumns}
@@ -98,7 +117,12 @@ const contactColumns: Col<Contact>[] = [
     cell: (c) => <Link to={`/contacts/${c.id}`}>{c.name}</Link>,
   },
   { id: "job", header: "Job title", value: (c) => c.job_title },
-  { id: "org", header: "Organization", value: (c) => c.organization_name ?? "No organization", cell: (c) => orgLink(c.organization_id, c.organization_name) },
+  {
+    id: "org",
+    header: "Organization",
+    value: (c) => c.organization_name ?? "No organization",
+    cell: (c) => orgLink(c.organization_id, c.organization_name),
+  },
   { id: "email", header: "Email", value: (c) => c.email },
   { id: "phone", header: "Phone", value: (c) => c.phone },
   { id: "status", header: "Status", value: (c) => c.status, cell: (c) => <StatusTag status={c.status} /> },
@@ -110,7 +134,13 @@ export function ContactsPage() {
   const [status, setStatus] = useState<"all" | (typeof STATUSES)[number]>("all");
   const filter = status === "all" ? undefined : (c: Contact) => c.status === status;
   return (
-    <Page title="Contacts" noun="contact" count={query.data?.length} onAdd={() => setMode({ kind: "add" })} query={query}>
+    <Page
+      title="Contacts"
+      noun="contact"
+      count={query.data?.length}
+      onAdd={() => setMode({ kind: "add" })}
+      query={query}
+    >
       <DataTable
         rows={query.data ?? []}
         columns={contactColumns}
@@ -149,7 +179,12 @@ const dealColumns: Col<Deal>[] = [
     className: "name",
     cell: (d) => <Link to={`/deals/${d.id}`}>{d.name}</Link>,
   },
-  { id: "org", header: "Organization", value: (d) => d.organization_name ?? "No organization", cell: (d) => orgLink(d.organization_id, d.organization_name) },
+  {
+    id: "org",
+    header: "Organization",
+    value: (d) => d.organization_name ?? "No organization",
+    cell: (d) => orgLink(d.organization_id, d.organization_name),
+  },
   {
     id: "contact",
     header: "Main contact",
@@ -163,9 +198,21 @@ const dealColumns: Col<Deal>[] = [
         <span className="mut">None</span>
       ),
   },
-  { id: "stage", header: "Stage", value: (d) => STAGES.indexOf(d.stage), searchText: (d) => d.stage, cell: (d) => <StageTag stage={d.stage} /> },
+  {
+    id: "stage",
+    header: "Stage",
+    value: (d) => STAGES.indexOf(d.stage),
+    searchText: (d) => d.stage,
+    cell: (d) => <StageTag stage={d.stage} />,
+  },
   { id: "value", header: "Value", value: (d) => d.value_cents, numeric: true, cell: (d) => formatMoney(d.value_cents) },
-  { id: "probability", header: "Probability", value: (d) => d.probability, numeric: true, cell: (d) => `${d.probability}%` },
+  {
+    id: "probability",
+    header: "Probability",
+    value: (d) => d.probability,
+    numeric: true,
+    cell: (d) => `${d.probability}%`,
+  },
   {
     id: "close",
     header: "Expected close",

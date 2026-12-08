@@ -23,7 +23,12 @@ interface Fixtures {
  * Every test starts from the sample data, and fails if the browser console shows an error (R-QA-2).
  */
 export const test = base.extend<Fixtures>({
-  allowedConsole: async ({}, use) => use([]),
+  // A function, so that every test gets its own list. Playwright insists that its first argument is an
+  // object pattern and lint rejects an empty one, so it names a cheap built-in fixture it has no use for.
+  allowedConsole: async ({ browserName }, use) => {
+    void browserName;
+    await use([]);
+  },
   page: async ({ page, allowedConsole }, use) => {
     resetData();
     const errors: string[] = [];
@@ -39,7 +44,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-export async function api<T = any>(page: Page, path: string): Promise<T> {
+export async function api<T>(page: Page, path: string): Promise<T> {
   const response = await page.request.get(`/api${path}`);
   expect(response.ok(), `GET ${path}`).toBeTruthy();
   return response.json();

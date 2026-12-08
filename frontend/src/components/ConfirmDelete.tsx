@@ -45,7 +45,12 @@ export function ConfirmDelete({ resource, id, name, onClose, onDeleted }: Props)
         <button type="button" className="btn btn-quiet" onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className="btn btn-danger" onClick={confirm} disabled={remove.isPending || impact.isLoading}>
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={confirm}
+          disabled={remove.isPending || impact.isLoading}
+        >
           Delete
         </button>
       </div>

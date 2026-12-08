@@ -8,7 +8,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 function board() {
   return boardOf([
-    deal(1, "Fleet tracking", "Proposal", 10000, { organization_name: "Northwind", late: true, close_date: "2026-01-10" }),
+    deal(1, "Fleet tracking", "Proposal", 10000, {
+      organization_name: "Northwind",
+      late: true,
+      close_date: "2026-01-10",
+    }),
     deal(2, "Solar install", "Proposal", 20000, { organization_name: "Brightwave" }),
     deal(3, "Old win", "Won", 5000, { close_date: "2025-12-01" }),
   ]);

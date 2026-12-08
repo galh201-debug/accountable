@@ -78,7 +78,10 @@ test("R-PIPE-3 changing the stage in the deal form adds an entry, also for Won a
     ["Lost", "Moved from Won to Lost"],
   ]) {
     await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.getByRole("dialog").getByLabel(/^Stage/).selectOption(stage);
+    await page
+      .getByRole("dialog")
+      .getByLabel(/^Stage/)
+      .selectOption(stage);
     await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(entries(page).first()).toContainText(text);
@@ -102,7 +105,9 @@ test("R-DASH-5 a follow-up shows on the dashboard as upcoming or overdue until i
   await expect(overdue).toHaveClass(/late/);
   // overdue comes first
   const all = await page.getByTestId("follow-up").allTextContents();
-  expect(all.findIndex((t) => t.includes("E2E overdue follow-up"))).toBeLessThan(all.findIndex((t) => t.includes("E2E upcoming follow-up")));
+  expect(all.findIndex((t) => t.includes("E2E overdue follow-up"))).toBeLessThan(
+    all.findIndex((t) => t.includes("E2E upcoming follow-up")),
+  );
 
   const tag = page.locator(".tag-warn");
   const overdueBefore = Number((await tag.textContent())!.match(/\d+/)![0]);

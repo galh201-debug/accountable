@@ -11,12 +11,17 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMoveDeal, usePipeline } from "../../api/hooks";
-import type { Board, Column, Deal } from "../../api/types";
+import type { Column, Deal } from "../../api/types";
 import { AddDealButton } from "../../components/AddDealButton";
 import { Icon } from "../../components/Icon";
 import { PageTop } from "../../components/Shell";
@@ -69,6 +74,15 @@ function CardBody({ deal }: { deal: Deal }) {
 function Card({ deal, justDragged }: { deal: Deal; justDragged: React.RefObject<boolean> }) {
   const navigate = useNavigate();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  // Dragging must not open the deal (R-PIPE-6).
+  const openDeal = () => {
+    if (!justDragged.current) navigate(`/deals/${deal.id}`);
+  };
+  // Space belongs to dragging (R-PIPE-7), so Enter is the keyboard's click.
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Enter" && event.target === event.currentTarget) openDeal();
+    else listeners?.onKeyDown?.(event);
+  };
   return (
     <div
       ref={setNodeRef}
@@ -79,11 +93,11 @@ function Card({ deal, justDragged }: { deal: Deal; justDragged: React.RefObject<
       data-stage={deal.stage}
       {...attributes}
       {...listeners}
-      aria-label={`${deal.name}, ${deal.stage}. Press space to pick up, arrow keys to move.`}
-      onClick={() => {
-        // Dragging must not open the deal (R-PIPE-6).
-        if (!justDragged.current) navigate(`/deals/${deal.id}`);
-      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`${deal.name}, ${deal.stage}. Press space to pick up, arrow keys to move, Enter to open.`}
+      onClick={openDeal}
+      onKeyDown={onKeyDown}
     >
       <CardBody deal={deal} />
       <Link
@@ -117,7 +131,12 @@ function ColumnView({
   const { setNodeRef } = useDroppable({ id: columnId(column.stage) });
   const share = Math.max((column.value_cents / (maxValue || 1)) * 100, 6);
   return (
-    <section ref={setNodeRef} className={`col${isOver ? " over" : ""}`} aria-label={`${column.stage} column`} data-stage={column.stage}>
+    <section
+      ref={setNodeRef}
+      className={`col${isOver ? " over" : ""}`}
+      aria-label={`${column.stage} column`}
+      data-stage={column.stage}
+    >
       <div className="chip" style={{ background: color.bg, color: color.ink }}>
         <div className="row">
           <span>{column.stage}</span>
@@ -200,7 +219,8 @@ export function PipelinePage() {
     setActive(board.stages.flatMap((c) => c.deals).find((d) => d.id === event.active.id) ?? null);
   };
 
-  const droppedBox = (event: { active: { rect: { current: { translated: Box | null } } } }) => event.active.rect.current.translated;
+  const droppedBox = (event: { active: { rect: { current: { translated: Box | null } } } }) =>
+    event.active.rect.current.translated;
 
   const onDragMove = (event: DragMoveEvent) => {
     const box = droppedBox(event);
@@ -248,7 +268,15 @@ export function PipelinePage() {
           {board.stages
             .filter((c) => c.stage !== "Won" && c.stage !== "Lost" && c.value_cents > 0)
             .map((c) => (
-              <div key={c.stage} style={{ flexGrow: c.value_cents, background: STAGE_COLORS[c.stage].bg, color: STAGE_COLORS[c.stage].ink }} title={`${c.stage}: ${formatMoney(c.value_cents)}`}>
+              <div
+                key={c.stage}
+                style={{
+                  flexGrow: c.value_cents,
+                  background: STAGE_COLORS[c.stage].bg,
+                  color: STAGE_COLORS[c.stage].ink,
+                }}
+                title={`${c.stage}: ${formatMoney(c.value_cents)}`}
+              >
                 <b>{c.stage}</b>
                 <span>{formatMoneyShort(c.value_cents)}</span>
               </div>
@@ -279,7 +307,13 @@ export function PipelinePage() {
             />
           ))}
         </div>
-        <DragOverlay>{active ? <div className="card overlay"><CardBody deal={active} /></div> : null}</DragOverlay>
+        <DragOverlay>
+          {active ? (
+            <div className="card overlay">
+              <CardBody deal={active} />
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
       {adding && <DealFormPanel defaultStage={adding} onClose={() => setAdding(null)} />}
     </>

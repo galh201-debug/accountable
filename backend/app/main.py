@@ -1,8 +1,8 @@
 """The Accountable API: FastAPI app, routers, one error shape, seed on a new database."""
 
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError

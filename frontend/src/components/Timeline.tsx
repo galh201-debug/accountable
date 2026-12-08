@@ -4,6 +4,7 @@ import type { Activity } from "../api/types";
 import { followUpText, formatDateTime, isOverdue, toIsoDate } from "../lib/format";
 import { EmptyState } from "./States";
 import { Icon } from "./Icon";
+import { useToast } from "./Toast";
 
 export const today = () => toIsoDate(new Date());
 
@@ -28,7 +29,7 @@ export function Timeline({
   onDelete: (a: Activity) => void;
   showLinks?: "deal" | "contact";
 }) {
-  const done = useFollowUpDone();
+  const done = useFollowUpDone(useToast());
   if (items.length === 0) {
     return (
       <EmptyState title="Nothing here yet">
@@ -43,7 +44,11 @@ export function Timeline({
           <ActivityIcon activity={a} />
           <div>
             <div className="what">
-              {a.kind === "stage_change" ? a.description : <span style={{ textTransform: "capitalize" }}>{a.type}</span>}
+              {a.kind === "stage_change" ? (
+                a.description
+              ) : (
+                <span style={{ textTransform: "capitalize" }}>{a.type}</span>
+              )}
             </div>
             {a.kind === "manual" && (
               <div className={a.description ? "" : "mut"}>{a.description || "No description"}</div>
@@ -89,7 +94,12 @@ export function Timeline({
                 <button type="button" className="icon-btn" aria-label={`Edit ${a.type}`} onClick={() => onEdit(a)}>
                   <Icon name="edit" />
                 </button>
-                <button type="button" className="icon-btn danger" aria-label={`Delete ${a.type}`} onClick={() => onDelete(a)}>
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  aria-label={`Delete ${a.type}`}
+                  onClick={() => onDelete(a)}
+                >
                   <Icon name="trash" />
                 </button>
               </div>

@@ -13,13 +13,18 @@ function setup(routes: Parameters<typeof mockFetch>[0]) {
   client.setQueryData(["pipeline"], initial);
   mockFetch(routes);
   const onError = vi.fn();
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
   const hook = renderHook(() => useMoveDeal(onError), { wrapper });
   return { client, initial, hook, onError };
 }
 
 const stageOf = (client: ReturnType<typeof makeQueryClient>, id: number) =>
-  client.getQueryData<Board>(["pipeline"])!.stages.flatMap((c) => c.deals).find((d) => d.id === id)!.stage;
+  client
+    .getQueryData<Board>(["pipeline"])!
+    .stages.flatMap((c) => c.deals)
+    .find((d) => d.id === id)!.stage;
 
 describe("R-PIPE-4 optimistic move", () => {
   it("updates the board before the server replies", async () => {
@@ -57,7 +62,10 @@ describe("R-PIPE-4 optimistic move", () => {
 
   it("R-QA-4 says the server can't be reached when the network is down", async () => {
     const { hook, onError } = setup({});
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+    );
     act(() => hook.result.current.mutate({ id: 1, stage: "Won", beforeId: null }));
     await waitFor(() => expect(onError).toHaveBeenCalled());
     expect(onError.mock.calls[0][0]).toMatch(/can't reach the server/i);

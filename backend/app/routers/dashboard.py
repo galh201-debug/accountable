@@ -1,10 +1,10 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from sqlalchemy import select
 
 from .. import db, queries, rules
-from ..deps import get_conn, get_today
+from ..deps import Conn, Today
 
 router = APIRouter(tags=["dashboard"])
 d, a = db.deals, db.activities
@@ -24,6 +24,19 @@ def last_12_months(today: date) -> list[str]:
     return months[::-1]
 
 
+def won_by_month(deals, today: date) -> list[dict]:
+    """How many deals were won, and their value, in each of the last 12 months."""
+    values_won = {month: [] for month in last_12_months(today)}
+    for deal in deals:
+        if deal.stage == "Won" and deal.close_date and deal.close_date[:7] in values_won:
+            values_won[deal.close_date[:7]].append(deal.value_cents)
+    return [{"month": m, "deals_won": len(v), "revenue_cents": sum(v)} for m, v in values_won.items()]
+
+
+def _expected_revenue(deals) -> int:
+    return sum(rules.expected_revenue_cents(x.value_cents, x.probability) for x in deals)
+
+
 def funnel(deals) -> list[dict]:
     """Value of the deals that reach each stage.
 
@@ -39,16 +52,8 @@ def funnel(deals) -> list[dict]:
 
 
 @router.get("/dashboard")
-def get_dashboard(conn=Depends(get_conn, scope="function"), today: date = Depends(get_today)):
+def get_dashboard(conn: Conn, today: Today):
     deals = conn.execute(select(d)).all()
-    this_month = today.strftime("%Y-%m")
-
-    won_by_month = {m: {"month": m, "deals_won": 0, "revenue_cents": 0} for m in last_12_months(today)}
-    for deal in deals:
-        if deal.stage == "Won" and deal.close_date and deal.close_date[:7] in won_by_month:
-            bucket = won_by_month[deal.close_date[:7]]
-            bucket["deals_won"] += 1
-            bucket["revenue_cents"] += deal.value_cents
 
     open_deals = [x for x in deals if rules.is_open(x.stage)]
     pipeline = []
@@ -59,7 +64,7 @@ def get_dashboard(conn=Depends(get_conn, scope="function"), today: date = Depend
                 "stage": stage,
                 "count": len(in_stage),
                 "value_cents": sum(x.value_cents for x in in_stage),
-                "expected_revenue_cents": sum(rules.expected_revenue_cents(x.value_cents, x.probability) for x in in_stage),
+                "expected_revenue_cents": _expected_revenue(in_stage),
             }
         )
 
@@ -73,16 +78,17 @@ def get_dashboard(conn=Depends(get_conn, scope="function"), today: date = Depend
         queries.activities_query().order_by(a.c.occurred_at.desc(), a.c.id.desc()).limit(RECENT_LIMIT)
     ).all()
 
-    won_now = won_by_month[this_month]
+    won = won_by_month(deals, today)
+    won_this_month = won[-1]
     return {
         "tiles": {
-            "revenue_won_month_cents": won_now["revenue_cents"],
-            "deals_won_month": won_now["deals_won"],
+            "revenue_won_month_cents": won_this_month["revenue_cents"],
+            "deals_won_month": won_this_month["deals_won"],
             "open_pipeline_cents": sum(x.value_cents for x in open_deals),
-            "expected_revenue_cents": sum(p["expected_revenue_cents"] for p in pipeline),
+            "expected_revenue_cents": _expected_revenue(open_deals),
             "open_deal_count": len(open_deals),
         },
-        "won_by_month": list(won_by_month.values()),
+        "won_by_month": won,
         "pipeline": pipeline,
         "funnel": funnel(deals),
         "follow_ups": {

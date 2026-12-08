@@ -7,7 +7,12 @@ TODAY = date(2026, 3, 15)
 
 def test_R_REC_1_stage_probabilities():
     assert rules.STAGE_PROBABILITY == {
-        "New": 5, "Qualified": 20, "Proposal": 40, "Negotiation": 70, "Won": 100, "Lost": 0,
+        "New": 5,
+        "Qualified": 20,
+        "Proposal": 40,
+        "Negotiation": 70,
+        "Won": 100,
+        "Lost": 0,
     }
 
 

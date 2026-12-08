@@ -37,7 +37,10 @@ describe("R-DATA-3 required fields show next to the field", () => {
   it("shows the server's message beside the field when the server rejects it", async () => {
     mockFetch({
       ...routes,
-      "POST /organizations": () => new Response(JSON.stringify({ detail: "Please fix the highlighted fields.", fields: { name: "Required" } }), { status: 422 }),
+      "POST /organizations": () =>
+        new Response(JSON.stringify({ detail: "Please fix the highlighted fields.", fields: { name: "Required" } }), {
+          status: 422,
+        }),
     });
     renderApp(<OrganizationFormPanel onClose={() => {}} />);
     const user = userEvent.setup();
@@ -58,14 +61,28 @@ describe("R-TBL-4 add and edit in a side panel", () => {
     await user.type(screen.getByLabelText("Industry"), "Retail");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(calls.find((c) => c.method === "POST")!.body).toEqual({ name: "Acme", website: null, industry: "Retail", notes: null });
+    expect(calls.find((c) => c.method === "POST")!.body).toEqual({
+      name: "Acme",
+      website: null,
+      industry: "Retail",
+      notes: null,
+    });
   });
 
   it("edit starts with the record's values and sends a PATCH", async () => {
     const { calls } = mockFetch({ ...routes, "PATCH /contacts/4": () => ({ id: 4 }) });
     renderApp(
       <ContactFormPanel
-        contact={{ id: 4, name: "Ada", status: "qualified", email: "ada@x.com", phone: null, job_title: null, organization_id: null, organization_name: null }}
+        contact={{
+          id: 4,
+          name: "Ada",
+          status: "qualified",
+          email: "ada@x.com",
+          phone: null,
+          job_title: null,
+          organization_id: null,
+          organization_name: null,
+        }}
         onClose={() => {}}
       />,
     );
@@ -87,7 +104,12 @@ describe("R-TBL-4 add and edit in a side panel", () => {
     await user.type(screen.getByLabelText(/^Value/), "12400.50");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
-    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ name: "Big one", stage: "Negotiation", value_cents: 1_240_050, probability: 70 });
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({
+      name: "Big one",
+      stage: "Negotiation",
+      value_cents: 1_240_050,
+      probability: 70,
+    });
   });
 
   it("R-REC-2 changing the stage in the form resets the probability field", async () => {
@@ -110,7 +132,16 @@ describe("R-TBL-4 add and edit in a side panel", () => {
 
 describe("R-DATA-3 form rules", () => {
   it("value must be a non-negative amount in dollars and cents", () => {
-    const ok = (value: string) => dealSchema.safeParse({ name: "d", stage: "New", value, probability: "", close_date: "", organization_id: "", contact_id: "" }).success;
+    const ok = (value: string) =>
+      dealSchema.safeParse({
+        name: "d",
+        stage: "New",
+        value,
+        probability: "",
+        close_date: "",
+        organization_id: "",
+        contact_id: "",
+      }).success;
     expect(ok("12400")).toBe(true);
     expect(ok("12,400.50")).toBe(true);
     expect(ok("0")).toBe(true);
@@ -120,7 +151,16 @@ describe("R-DATA-3 form rules", () => {
   });
 
   it("probability must be a whole number from 0 to 100, or empty", () => {
-    const ok = (probability: string) => dealSchema.safeParse({ name: "d", stage: "New", value: "1", probability, close_date: "", organization_id: "", contact_id: "" }).success;
+    const ok = (probability: string) =>
+      dealSchema.safeParse({
+        name: "d",
+        stage: "New",
+        value: "1",
+        probability,
+        close_date: "",
+        organization_id: "",
+        contact_id: "",
+      }).success;
     expect(ok("")).toBe(true);
     expect(ok("0")).toBe(true);
     expect(ok("100")).toBe(true);
@@ -130,12 +170,15 @@ describe("R-DATA-3 form rules", () => {
   });
 
   it("email and website are checked loosely", () => {
-    const contact = (email: string) => contactSchema.safeParse({ name: "a", status: "lead", email, phone: "", job_title: "", organization_id: "" }).success;
+    const contact = (email: string) =>
+      contactSchema.safeParse({ name: "a", status: "lead", email, phone: "", job_title: "", organization_id: "" })
+        .success;
     expect(contact("")).toBe(true);
     expect(contact("ada@company.com")).toBe(true);
     expect(contact("ada@company")).toBe(false);
     expect(contact("not an email")).toBe(false);
-    const org = (website: string) => organizationSchema.safeParse({ name: "a", website, industry: "", notes: "" }).success;
+    const org = (website: string) =>
+      organizationSchema.safeParse({ name: "a", website, industry: "", notes: "" }).success;
     expect(org("")).toBe(true);
     expect(org("company.com")).toBe(true);
     expect(org("https://www.company.com/about")).toBe(true);
@@ -144,12 +187,45 @@ describe("R-DATA-3 form rules", () => {
   });
 
   it("status and stage must come from the fixed lists", () => {
-    expect(contactSchema.safeParse({ name: "a", status: "prospect", email: "", phone: "", job_title: "", organization_id: "" }).success).toBe(false);
-    expect(dealSchema.safeParse({ name: "a", stage: "Dreaming", value: "1", probability: "", close_date: "", organization_id: "", contact_id: "" }).success).toBe(false);
+    expect(
+      contactSchema.safeParse({
+        name: "a",
+        status: "prospect",
+        email: "",
+        phone: "",
+        job_title: "",
+        organization_id: "",
+      }).success,
+    ).toBe(false);
+    expect(
+      dealSchema.safeParse({
+        name: "a",
+        stage: "Dreaming",
+        value: "1",
+        probability: "",
+        close_date: "",
+        organization_id: "",
+        contact_id: "",
+      }).success,
+    ).toBe(false);
   });
 
   it("money is converted to whole cents for the server", () => {
-    const body = toDealBody({ name: "d", stage: "New", value: "$1,234.56", probability: "", close_date: "", organization_id: "3", contact_id: "" });
-    expect(body).toMatchObject({ value_cents: 123_456, probability: null, organization_id: 3, contact_id: null, close_date: null });
+    const body = toDealBody({
+      name: "d",
+      stage: "New",
+      value: "$1,234.56",
+      probability: "",
+      close_date: "",
+      organization_id: "3",
+      contact_id: "",
+    });
+    expect(body).toMatchObject({
+      value_cents: 123_456,
+      probability: null,
+      organization_id: 3,
+      contact_id: null,
+      close_date: null,
+    });
   });
 });

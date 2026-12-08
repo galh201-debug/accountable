@@ -2,8 +2,8 @@
 
 import pytest
 
-
 # ---------- R-DATA-3: required fields ----------
+
 
 @pytest.mark.parametrize(
     ("path", "body", "field"),
@@ -61,6 +61,7 @@ def test_R_DATA_3_link_to_a_missing_organization_is_rejected(api):
 
 # ---------- R-DATA-7: fixed lists ----------
 
+
 def test_R_DATA_7_invalid_stage_is_rejected(api):
     response = api.request("POST", "/deals", 422, json={"name": "D", "stage": "Dreaming", "value_cents": 1})
     assert "stage" in response.json()["fields"]
@@ -109,6 +110,7 @@ def test_R_DATA_1_changes_are_saved_straight_away(api):
 
 
 # ---------- Organizations, contacts: list, detail, edit ----------
+
 
 def test_organizations_list_has_contact_and_deal_counts(api):
     org = api.org("Acme")
@@ -167,6 +169,7 @@ def test_edit_changes_only_the_fields_sent(api):
 
 
 # ---------- R-DATA-4 to 6, R-TBL-5: delete rules ----------
+
 
 def test_R_DATA_4_deleting_an_organization_keeps_and_unlinks_contacts_and_deals(api):
     org = api.org("Acme")
@@ -253,6 +256,7 @@ def test_delete_of_a_missing_record_is_a_404(api):
 
 # ---------- R-REC-1, R-REC-2: probability ----------
 
+
 @pytest.mark.parametrize(
     ("stage", "expected"),
     [("New", 5), ("Qualified", 20), ("Proposal", 40), ("Negotiation", 70), ("Won", 100), ("Lost", 0)],
@@ -313,6 +317,7 @@ def test_R_REC_4_deal_json_marks_late_deals_using_todays_date(api):
 
 # ---------- R-PIPE-3: stage-change timeline entries on the form path ----------
 
+
 def test_R_PIPE_3_form_edit_of_the_stage_adds_a_timeline_entry(api):
     contact = api.contact("A")
     deal = api.deal("D", stage="Proposal", contact_id=contact["id"])
@@ -357,6 +362,7 @@ def test_won_deal_without_a_close_date_closes_today(api):
 
 
 # ---------- R-DET-4 to R-DET-6: timeline, activities, follow-ups ----------
+
 
 def test_R_DET_4_timeline_is_newest_first_and_mixes_activities_and_stage_changes(api):
     contact = api.contact("A")

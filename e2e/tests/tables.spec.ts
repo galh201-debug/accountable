@@ -1,19 +1,27 @@
 import type { Page } from "@playwright/test";
+import type { Contact, Deal, Organization } from "../../frontend/src/api/types";
 import { api, expect, resetData, rowByName, test } from "./fixtures";
 
 // Success criterion 2: add, search, sort, edit and delete in every table, kept after a refresh.
 
-const nav = (page: Page, link: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
+const nav = (page: Page, link: string) =>
+  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link }).click();
 const panel = (page: Page) => page.getByRole("dialog");
 const save = (page: Page) => panel(page).getByRole("button", { name: "Save" }).click();
-const firstColumn = (page: Page) => page.getByRole("row").filter({ has: page.getByRole("cell") }).locator("td:first-child");
+const firstColumn = (page: Page) =>
+  page
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
+    .locator("td:first-child");
 
 async function confirmDelete(page: Page) {
   await panel(page).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(panel(page)).toBeHidden();
 }
 
-test("R-TBL-1 organizations: add, search, sort, edit, delete, and every change survives a refresh", async ({ page }) => {
+test("R-TBL-1 organizations: add, search, sort, edit, delete, and every change survives a refresh", async ({
+  page,
+}) => {
   await page.goto("/");
   await nav(page, "Orgs");
 
@@ -73,14 +81,16 @@ test("R-TBL-4 a required field is flagged next to the field and nothing is saved
   await expect(panel(page)).toBeHidden();
 });
 
-test("R-DATA-4 deleting an organization keeps its contacts and deals, unlinked, and the dialog says how many", async ({ page }) => {
-  const orgs = await api(page, "/organizations");
-  const target = orgs.find((o: any) => o.name === "Northwind Logistics");
-  const impact = await api(page, `/organizations/${target.id}/delete-impact`);
+test("R-DATA-4 deleting an organization keeps its contacts and deals, unlinked, and the dialog says how many", async ({
+  page,
+}) => {
+  const orgs = await api<Organization[]>(page, "/organizations");
+  const target = orgs.find((o) => o.name === "Northwind Logistics");
+  const impact = await api<{ contacts: number; deals: number }>(page, `/organizations/${target!.id}/delete-impact`);
   expect(impact.contacts).toBeGreaterThan(0);
   expect(impact.deals).toBeGreaterThan(0);
-  const contactsBefore = (await api(page, "/contacts")).length;
-  const dealsBefore = (await api(page, "/deals")).length;
+  const contactsBefore = (await api<Contact[]>(page, "/contacts")).length;
+  const dealsBefore = (await api<Deal[]>(page, "/deals")).length;
 
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Delete Northwind Logistics" }).click();
@@ -91,8 +101,8 @@ test("R-DATA-4 deleting an organization keeps its contacts and deals, unlinked, 
   await confirmDelete(page);
   await expect(rowByName(page, "Northwind Logistics")).toHaveCount(0);
 
-  expect((await api(page, "/contacts")).length).toBe(contactsBefore);
-  expect((await api(page, "/deals")).length).toBe(dealsBefore);
+  expect((await api<Contact[]>(page, "/contacts")).length).toBe(contactsBefore);
+  expect((await api<Deal[]>(page, "/deals")).length).toBe(dealsBefore);
   await nav(page, "Contacts");
   await expect(rowByName(page, "Maya Okafor")).toContainText("No organization");
   await nav(page, "Deals");
@@ -120,7 +130,9 @@ test("R-TBL-1 contacts: add, edit the status, search, sort and delete", async ({
   await expect(rowByName(page, "Zed Contact")).toContainText("Cobalt Software");
 
   await page.getByRole("button", { name: "Edit Zed Contact" }).click();
-  await panel(page).getByLabel(/^Status/).selectOption("customer");
+  await panel(page)
+    .getByLabel(/^Status/)
+    .selectOption("customer");
   await save(page);
   await expect(rowByName(page, "Zed Contact")).toContainText("customer");
 
@@ -146,8 +158,12 @@ test("R-TBL-1 deals: add, edit, search, sort and delete, with value in dollars",
   await page.goto("/deals");
   await page.getByRole("button", { name: "Add deal" }).click();
   await panel(page).getByLabel(/^Name/).fill("Zeta deal");
-  await panel(page).getByLabel(/^Stage/).selectOption("Proposal");
-  await panel(page).getByLabel(/^Value/).fill("12400.50");
+  await panel(page)
+    .getByLabel(/^Stage/)
+    .selectOption("Proposal");
+  await panel(page)
+    .getByLabel(/^Value/)
+    .fill("12400.50");
   await panel(page).getByLabel("Expected close date").fill("2030-01-15");
   await save(page);
   const row = rowByName(page, "Zeta deal");
@@ -162,11 +178,15 @@ test("R-TBL-1 deals: add, edit, search, sort and delete, with value in dollars",
   const numbers = values.map((v) => Number(v.replace(/[^0-9.]/g, "")));
   expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
   await page.getByRole("button", { name: "Value" }).click();
-  const reversed = (await page.locator("tbody tr td:nth-child(5)").allTextContents()).map((v) => Number(v.replace(/[^0-9.]/g, "")));
+  const reversed = (await page.locator("tbody tr td:nth-child(5)").allTextContents()).map((v) =>
+    Number(v.replace(/[^0-9.]/g, "")),
+  );
   expect(reversed).toEqual([...reversed].sort((a, b) => b - a));
 
   await page.getByRole("button", { name: "Edit Zeta deal" }).click();
-  await panel(page).getByLabel(/^Value/).fill("500");
+  await panel(page)
+    .getByLabel(/^Value/)
+    .fill("500");
   await save(page);
   await expect(rowByName(page, "Zeta deal")).toContainText("$500 USD");
 
@@ -183,7 +203,9 @@ test("R-REC-2 editing the stage in the deal form changes the probability and the
   await page.getByRole("searchbox").fill("Seasonal menu supply");
   await expect(rowByName(page, "Seasonal menu supply")).toContainText("20%");
   await page.getByRole("button", { name: "Edit Seasonal menu supply" }).click();
-  await panel(page).getByLabel(/^Stage/).selectOption("Negotiation");
+  await panel(page)
+    .getByLabel(/^Stage/)
+    .selectOption("Negotiation");
   await expect(panel(page).getByLabel(/^Probability/)).toHaveValue("70");
   await save(page);
   await expect(rowByName(page, "Seasonal menu supply")).toContainText("Negotiation");
@@ -191,10 +213,12 @@ test("R-REC-2 editing the stage in the deal form changes the probability and the
 });
 
 test("R-TBL-6 late deals stand out in the table", async ({ page }) => {
-  const late = (await api(page, "/deals")).filter((d: any) => d.late);
+  const late = (await api<Deal[]>(page, "/deals")).filter((d) => d.late);
   expect(late.length).toBeGreaterThanOrEqual(3);
   await page.goto("/deals");
   await expect(page.locator("tbody").getByText("Late", { exact: true })).toHaveCount(late.length);
-  const color = await rowByName(page, late[0].name).locator(".date-late").evaluate((el) => getComputedStyle(el).color);
+  const color = await rowByName(page, late[0].name)
+    .locator(".date-late")
+    .evaluate((el) => getComputedStyle(el).color);
   expect(color).toBe("rgb(196, 42, 82)"); // Raspberry ink, readable on white
 });

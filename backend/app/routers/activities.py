@@ -1,10 +1,10 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import delete, insert, update
+from fastapi import APIRouter
+from sqlalchemy import delete, update
 
 from .. import db, queries, rules
-from ..deps import get_conn, get_now
+from ..deps import Conn, Now
 from ..schemas import ActivityIn, ActivityPatch, ApiError
 
 router = APIRouter(prefix="/activities", tags=["activities"])
@@ -30,7 +30,7 @@ def _stamp(value: datetime | None, fallback: datetime) -> str:
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
+def create_activity(body: ActivityIn, conn: Conn, now: Now):
     if body.contact_id is None and body.deal_id is None:
         raise ApiError(422, NEEDS_PARENT, {"contact_id": NEEDS_PARENT})
     queries.check_exists(conn, c, body.contact_id, "contact_id", "Contact")
@@ -39,14 +39,12 @@ def create_activity(body: ActivityIn, conn=Depends(get_conn, scope="function"), 
     values["occurred_at"] = _stamp(body.occurred_at, now)
     values["follow_up_date"] = body.follow_up_date.isoformat() if body.follow_up_date else None
     stamp = rules.now_iso(now)
-    new_id = conn.execute(
-        insert(a).values(**values, kind="manual", done=False, created_at=stamp, updated_at=stamp)
-    ).inserted_primary_key[0]
+    new_id = db.insert_row(conn, a, **values, kind="manual", done=False, created_at=stamp, updated_at=stamp)
     return _one(conn, new_id)
 
 
 @router.patch("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityPatch, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
+def update_activity(activity_id: int, body: ActivityPatch, conn: Conn, now: Now):
     row = _manual(conn, activity_id)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("type", "x") is None:
@@ -70,7 +68,7 @@ def update_activity(activity_id: int, body: ActivityPatch, conn=Depends(get_conn
 
 
 @router.delete("/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, conn=Depends(get_conn, scope="function")):
+def delete_activity(activity_id: int, conn: Conn):
     _manual(conn, activity_id)
     conn.execute(delete(a).where(a.c.id == activity_id))
 
@@ -84,10 +82,10 @@ def _set_done(conn, activity_id: int, done: bool, now: datetime) -> dict:
 
 
 @router.post("/{activity_id}/done")
-def mark_done(activity_id: int, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
+def mark_done(activity_id: int, conn: Conn, now: Now):
     return _set_done(conn, activity_id, True, now)
 
 
 @router.delete("/{activity_id}/done")
-def undo_done(activity_id: int, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
+def undo_done(activity_id: int, conn: Conn, now: Now):
     return _set_done(conn, activity_id, False, now)

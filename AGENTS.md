@@ -20,6 +20,9 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 ## Testing
 
-- `npm test` runs everything: the spec check, backend (pytest), frontend unit tests (Vitest) and end-to-end tests (Playwright). It stops and exits non-zero if any layer fails.
-- Run `npm test` before saying work is done. Fix failures until it passes; do not skip or weaken tests to get a pass.
+- `npm run check` runs every check: formatting (Prettier, ruff), lint and a complexity limit of 15 (ESLint, ruff), types (tsc, ty), secrets (gitleaks), then `npm test`. It fails if any of them fails.
+- `npm run check:quick` is the same without the end-to-end tests. `npm run format` fixes the formatting.
+- Fix what the checks find. Don't weaken or silence a rule; if one doesn't suit the project, ask first.
+- `npm test` runs everything: the spec check, backend (pytest), frontend unit tests (Vitest) and end-to-end tests (Playwright). It stops and exits non-zero if any layer fails, or if backend or frontend unit test coverage is under 80%.
+- Run `npm run check` before saying work is done. Fix failures until it passes; do not skip or weaken tests to get a pass.
 - It uses its own database and ports, never `data/`. It takes a couple of minutes.

@@ -1,11 +1,15 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { DB_PATH } from "../playwright.config";
+import type { Organization } from "../../frontend/src/api/types";
 import { expect, test } from "./fixtures";
 
 const ROOT = resolve(__dirname, "..", "..");
 
-test("R-RUN-4 the app works with the outside network blocked, and uses its bundled fonts", async ({ page, context }) => {
+test("R-RUN-4 the app works with the outside network blocked, and uses its bundled fonts", async ({
+  page,
+  context,
+}) => {
   const outside: string[] = [];
   await context.route(/^(?!http:\/\/127\.0\.0\.1).*/, (route) => {
     outside.push(route.request().url());
@@ -19,10 +23,14 @@ test("R-RUN-4 the app works with the outside network blocked, and uses its bundl
 
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
-    return ["400 14px 'Instrument Sans'", "600 14px 'Instrument Sans'", "500 14px 'JetBrains Mono'"].map((f) => document.fonts.check(f));
+    return ["400 14px 'Instrument Sans'", "600 14px 'Instrument Sans'", "500 14px 'JetBrains Mono'"].map((f) =>
+      document.fonts.check(f),
+    );
   });
   expect(fonts).toEqual([true, true, true]);
-  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")));
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")),
+  );
   expect(loaded).toEqual(expect.arrayContaining(["Instrument Sans", "JetBrains Mono"]));
 });
 
@@ -41,7 +49,7 @@ test("R-DATA-1 a change survives a backend restart", async ({ page }) => {
     stdio: "ignore",
   });
   try {
-    let organizations: any[] = [];
+    let organizations: Organization[] = [];
     await expect
       .poll(
         async () => {

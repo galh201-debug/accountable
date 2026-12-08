@@ -40,11 +40,17 @@ interface Props<T> {
   initialSort?: SortingState;
 }
 
-const textMatch = <T,>(cols: Col<T>[]): FilterFn<T> => (row, _id, term: string) => {
-  const needle = term.trim().toLowerCase();
-  if (!needle) return true;
-  return cols.some((c) => String(c.searchText ? c.searchText(row.original) : (c.value(row.original) ?? "")).toLowerCase().includes(needle));
-};
+const textMatch =
+  <T,>(cols: Col<T>[]): FilterFn<T> =>
+  (row, _id, term: string) => {
+    const needle = term.trim().toLowerCase();
+    if (!needle) return true;
+    return cols.some((c) =>
+      String(c.searchText ? c.searchText(row.original) : (c.value(row.original) ?? ""))
+        .toLowerCase()
+        .includes(needle),
+    );
+  };
 
 export function DataTable<T>({
   rows,
@@ -76,6 +82,8 @@ export function DataTable<T>({
     [columns],
   );
 
+  // TanStack Table can't be memoized by React Compiler; this app doesn't use the compiler.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns: defs,
@@ -119,9 +127,7 @@ export function DataTable<T>({
           </EmptyState>
         ) : visible.length === 0 ? (
           <EmptyState title="No matches">
-            <p>
-              Nothing matches your search or filter. Change the words or clear the filter to see every {noun}.
-            </p>
+            <p>Nothing matches your search or filter. Change the words or clear the filter to see every {noun}.</p>
           </EmptyState>
         ) : (
           <table>

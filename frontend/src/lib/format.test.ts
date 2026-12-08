@@ -57,7 +57,9 @@ describe("dates", () => {
 
 describe("R-TBL-5 delete confirmation wording", () => {
   it("organizations say what is kept and unlinked", () => {
-    expect(impactMessage("organizations", { contacts: 3, deals: 2 })).toContain("3 contacts and 2 deals will be kept and unlinked");
+    expect(impactMessage("organizations", { contacts: 3, deals: 2 })).toContain(
+      "3 contacts and 2 deals will be kept and unlinked",
+    );
     expect(impactMessage("organizations", { contacts: 1, deals: 0 })).toContain("1 contact will be kept and unlinked");
     expect(impactMessage("organizations", { contacts: 0, deals: 0 })).toBe("It has no contacts or deals.");
   });

@@ -15,7 +15,9 @@ const MANUAL = {
   "R-QA-5": "full walkthrough in a real browser",
 };
 
-const specIds = [...readFileSync(join(root, "docs/spec.md"), "utf8").matchAll(/\*\*(R-[A-Z]+-\d+)\*\*/g)].map((m) => m[1]);
+const specIds = [...readFileSync(join(root, "docs/spec.md"), "utf8").matchAll(/\*\*(R-[A-Z]+-\d+)\*\*/g)].map(
+  (m) => m[1],
+);
 
 function walk(dir, accept, out = []) {
   if (!existsSync(dir)) return out;
@@ -47,7 +49,9 @@ const missing = specIds.filter((id) => !covered.has(id) && !(id in MANUAL));
 const unknown = [...covered.keys()].filter((id) => !specIds.includes(id));
 const unticked = Object.keys(MANUAL).filter((id) => !new RegExp(`\\[x\\]\\s*\\**${id}\\b`, "i").test(status));
 
-console.log(`${specIds.length} requirement IDs in docs/spec.md, ${specIds.length - Object.keys(MANUAL).length} automated, ${Object.keys(MANUAL).length} manual.`);
+console.log(
+  `${specIds.length} requirement IDs in docs/spec.md, ${specIds.length - Object.keys(MANUAL).length} automated, ${Object.keys(MANUAL).length} manual.`,
+);
 let failed = false;
 if (missing.length) {
   failed = true;

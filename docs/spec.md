@@ -85,7 +85,7 @@ Each requirement has an ID so tests and `docs/STATUS.md` can refer to it.
 - **R-PIPE-3** Every stage change creates a timeline entry such as "Moved from Proposal to Negotiation". This includes Won and Lost, and changes made from the deal form.
 - **R-PIPE-4** The board header shows total value, expected revenue and count of open deals, and the open value split by stage. Each column header shows its deal count, value and expected revenue. These update the moment a card moves, before the server replies. If the server rejects the move, the card goes back and an error is shown.
 - **R-PIPE-5** Each column has an "Add deal" button. The new deal starts at that column's stage.
-- **R-PIPE-6** Clicking a card opens the deal's page. Dragging must not trigger the click.
+- **R-PIPE-6** Clicking a card, or pressing Enter on it, opens the deal's page. Dragging must not trigger the click.
 - **R-PIPE-7** Dragging works with the mouse and from the keyboard (Space picks up and drops, arrow keys move, Escape cancels).
 
 ### 1.7 Dashboard
@@ -213,6 +213,8 @@ A fixed, narrow left rail with the Accountable mark at the top, the five section
 - **Frontend (Vitest)**: formatting (money, dates), table sorting and search, form validation, board totals.
 - **End to end (Playwright, installed Chrome)**: covers each main journey: start and land on the dashboard, add/search/sort/edit/delete in each table, status filter, drag a card to another column and within a column and refresh, add a deal in a column, log an activity and follow-up and mark it done, dashboard figures after a deal is won, console free of errors.
 - Tests use a separate database file, created fresh for each run.
+- Unit tests cover at least 80% of the backend and of the frontend.
+- `npm run check` runs formatting, lint, type and secret checks, then `npm test`.
 
 ### 2.8 Repo layout
 

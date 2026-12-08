@@ -94,7 +94,7 @@ def test_R_PIPE_2_fifty_moves_at_the_top_of_a_column(api):
 
 
 def test_R_PIPE_2_move_within_a_column_changes_only_the_place(api):
-    a, b, c = column_of(api, "abc", "Proposal")
+    a, *_ = column_of(api, "abc", "Proposal")
     deal_before = api.get(f"/deals/{a}")
     api.post(f"/deals/{a}/move", {"stage": "Proposal", "before_id": None}, expect=200)
     deal_after = api.get(f"/deals/{a}")
@@ -107,7 +107,7 @@ def test_R_PIPE_2_a_before_id_from_another_column_is_rejected(api):
     other = api.deal("other", stage="Won")["id"]
     api.request("POST", f"/deals/{a}/move", 422, json={"stage": "New", "before_id": other})
     api.request("POST", f"/deals/{a}/move", 422, json={"stage": "New", "before_id": a})
-    api.request("POST", f"/deals/999/move", 404, json={"stage": "New"})
+    api.request("POST", "/deals/999/move", 404, json={"stage": "New"})
     api.request("POST", f"/deals/{a}/move", 422, json={"stage": "Nowhere"})
 
 
@@ -118,7 +118,7 @@ def test_R_REC_2_move_to_another_column_sets_that_stages_probability(api):
 
 
 def test_R_REC_2_a_hand_set_probability_is_kept_when_moved_within_its_column(api):
-    a, b = column_of(api, "ab", "Proposal")
+    a, _ = column_of(api, "ab", "Proposal")
     api.patch(f"/deals/{a}", {"probability": 55})
     api.post(f"/deals/{a}/move", {"stage": "Proposal", "before_id": None}, expect=200)
     assert api.get(f"/deals/{a}")["probability"] == 55
