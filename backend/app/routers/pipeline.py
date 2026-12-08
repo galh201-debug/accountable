@@ -35,5 +35,5 @@ def board(conn, today) -> dict:
 
 
 @router.get("/pipeline")
-def get_pipeline(conn=Depends(get_conn), today=Depends(get_today)):
+def get_pipeline(conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
     return board(conn, today)

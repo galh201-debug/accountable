@@ -17,11 +17,11 @@ npm test           runs the spec check, the backend, frontend and end-to-end tes
 - `npm test` uses its own database in `e2e/.tmp` and its own ports (8765, 5199). It never touches `data/`. It builds the frontend first, so allow a couple of minutes.
 - Systems tried: **Windows only**. Commands are npm scripts with no shell-specific syntax, but Mac and Linux have not been run.
 
-## Test results (Windows, 7 Dec 2026)
+## Test results (Windows, 8 Dec 2026)
 
 | Layer | Result |
 | --- | --- |
-| Backend (pytest) | 119 tests |
+| Backend (pytest) | 122 tests |
 | Frontend (Vitest) | 62 tests |
 | End to end (Playwright, installed Chrome) | 42 tests, each also fails on any browser console error |
 | Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/specs.md` has a test that names it |
@@ -36,6 +36,11 @@ npm test           runs the spec check, the backend, frontend and end-to-end tes
 - **Card order** is a number between neighbours, renumbered when the gap gets under 0.001. Where a card lands is decided from where the cards and columns were when the drag began (`frontend/src/lib/drop.ts`), so what you see on drop is what is saved.
 - **Python**: written for 3.12 and later, run here on 3.14.
 - **End-to-end tests run against a production build** (`vite build` then `vite preview`), because the dev server was too slow to load on this machine.
+
+## Fixes (8 Dec 2026)
+
+- **The server now saves a change before it answers.** Before, a quick reload of the data could get the old values. `get_conn` is used with `scope="function"` (FastAPI 0.121 or later); `backend/tests/test_commit_order.py` covers it.
+- **End-to-end timing:** some tests checked before the page or the save was ready, or clicked inside the short pause after a drag. They now wait first; what they expect is unchanged.
 
 ## Requirement IDs
 

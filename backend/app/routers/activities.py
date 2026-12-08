@@ -30,7 +30,7 @@ def _stamp(value: datetime | None, fallback: datetime) -> str:
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityIn, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def create_activity(body: ActivityIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     if body.contact_id is None and body.deal_id is None:
         raise ApiError(422, NEEDS_PARENT, {"contact_id": NEEDS_PARENT})
     queries.check_exists(conn, c, body.contact_id, "contact_id", "Contact")
@@ -46,7 +46,7 @@ def create_activity(body: ActivityIn, conn=Depends(get_conn), now: datetime = De
 
 
 @router.patch("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityPatch, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def update_activity(activity_id: int, body: ActivityPatch, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     row = _manual(conn, activity_id)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("type", "x") is None:
@@ -70,7 +70,7 @@ def update_activity(activity_id: int, body: ActivityPatch, conn=Depends(get_conn
 
 
 @router.delete("/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, conn=Depends(get_conn)):
+def delete_activity(activity_id: int, conn=Depends(get_conn, scope="function")):
     _manual(conn, activity_id)
     conn.execute(delete(a).where(a.c.id == activity_id))
 
@@ -84,10 +84,10 @@ def _set_done(conn, activity_id: int, done: bool, now: datetime) -> dict:
 
 
 @router.post("/{activity_id}/done")
-def mark_done(activity_id: int, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def mark_done(activity_id: int, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     return _set_done(conn, activity_id, True, now)
 
 
 @router.delete("/{activity_id}/done")
-def undo_done(activity_id: int, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def undo_done(activity_id: int, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     return _set_done(conn, activity_id, False, now)

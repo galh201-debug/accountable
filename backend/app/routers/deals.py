@@ -19,13 +19,13 @@ def one_deal(conn, deal_id: int, today) -> dict:
 
 
 @router.get("")
-def list_deals(conn=Depends(get_conn), today=Depends(get_today)):
+def list_deals(conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
     rows = conn.execute(queries.deals_query().order_by(d.c.name)).all()
     return [queries.deal_json(r, today) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealIn, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def create_deal(body: DealIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     queries.check_exists(conn, o, body.organization_id, "organization_id", "Organization")
     queries.check_exists(conn, c, body.contact_id, "contact_id", "Contact")
     today = now.date()
@@ -43,14 +43,14 @@ def create_deal(body: DealIn, conn=Depends(get_conn), now: datetime = Depends(ge
 
 
 @router.get("/{deal_id}")
-def get_deal(deal_id: int, conn=Depends(get_conn), today=Depends(get_today)):
+def get_deal(deal_id: int, conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
     result = one_deal(conn, deal_id, today)
     result["timeline"] = queries.timeline(conn, deal_id=deal_id)
     return result
 
 
 @router.patch("/{deal_id}")
-def update_deal(deal_id: int, body: DealPatch, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def update_deal(deal_id: int, body: DealPatch, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     deal = queries.get_row(conn, d, deal_id, "Deal")
     today = now.date()
     changes = body.model_dump(exclude_unset=True)
@@ -81,20 +81,20 @@ def update_deal(deal_id: int, body: DealPatch, conn=Depends(get_conn), now: date
 
 
 @router.get("/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: int, conn=Depends(get_conn)):
+def deal_delete_impact(deal_id: int, conn=Depends(get_conn, scope="function")):
     queries.get_row(conn, d, deal_id, "Deal")
     return {"activities": queries.count(conn, a, a.c.deal_id == deal_id)}
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, conn=Depends(get_conn)):
+def delete_deal(deal_id: int, conn=Depends(get_conn, scope="function")):
     """R-DATA-5: its activities are deleted with it (foreign key ON DELETE CASCADE)."""
     queries.get_row(conn, d, deal_id, "Deal")
     conn.execute(delete(d).where(d.c.id == deal_id))
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveIn, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def move_deal(deal_id: int, body: MoveIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     """Change a deal's stage and place. Returns the updated board."""
     from .pipeline import board
 

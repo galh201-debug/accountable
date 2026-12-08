@@ -39,6 +39,7 @@ async function dropOn(page: Page, source: Locator, target: Locator, edge: "top" 
 
 test("R-PIPE-1 one column per stage, with a card per deal", async ({ page }) => {
   await page.goto("/pipeline");
+  await expect(page.locator("section[data-stage]")).toHaveCount(6);
   const stages = await page.locator("section[data-stage]").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));
   expect(stages).toEqual(["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]);
   const deals = await api(page, "/deals");
@@ -57,10 +58,8 @@ test("R-PIPE-2 dragging a card to another column changes its stage and probabili
   await expect(column(page, "Negotiation")).toContainText("Equipment financing review");
   await expect(column(page, "Proposal")).not.toContainText("Equipment financing review");
 
-  const deals = await api(page, "/deals");
-  const moved = deals.find((d: any) => d.name === "Equipment financing review");
-  expect(moved.stage).toBe("Negotiation");
-  expect(moved.probability).toBe(70);
+  const saved = async () => (await api(page, "/deals")).find((d: any) => d.name === "Equipment financing review");
+  await expect.poll(saved).toMatchObject({ stage: "Negotiation", probability: 70 });
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Deals" }).click();
   const row = page.getByRole("row").filter({ hasText: "Equipment financing review" });
@@ -72,6 +71,7 @@ test("R-PIPE-3 a stage change adds a timeline entry, visible on the deal and in 
   await page.goto("/pipeline");
   await dropOn(page, card(page, "Equipment financing review"), column(page, "Won").locator(".chip"));
   await expect(column(page, "Won")).toContainText("Equipment financing review");
+  await page.waitForTimeout(400); // a click right after a drop is ignored on purpose (R-PIPE-6)
   await card(page, "Equipment financing review").click();
   await expect(page.getByRole("heading", { name: "Equipment financing review", level: 1 })).toBeVisible();
   await expect(page.getByText("Moved from Proposal to Won")).toBeVisible();
@@ -107,8 +107,7 @@ test("R-PIPE-4 totals change as soon as the card moves, before the server replie
 
 test("R-PIPE-2 a card dropped in the middle or in its own column stays there, also after a refresh", async ({ page }) => {
   await page.goto("/pipeline");
-  const start = await cardNames(page, "Qualified");
-  expect(start).toEqual(["Plant maintenance contract", "Campus network upgrade", "Project management tooling", "Seasonal menu supply"]);
+  await expect.poll(() => cardNames(page, "Qualified")).toEqual(["Plant maintenance contract", "Campus network upgrade", "Project management tooling", "Seasonal menu supply"]);
 
   // Last card to just above the second one
   await dropOn(page, card(page, "Seasonal menu supply"), card(page, "Campus network upgrade"), "top");
@@ -146,7 +145,7 @@ test("R-PIPE-2 a card dropped in the middle or in its own column stays there, al
 
 test("R-PIPE-2 a card dropped between cards of another column lands between them", async ({ page }) => {
   await page.goto("/pipeline");
-  expect(await cardNames(page, "Proposal")).toEqual(["Equipment financing review", "Retail analytics dashboard", "Patient intake redesign"]);
+  await expect.poll(() => cardNames(page, "Proposal")).toEqual(["Equipment financing review", "Retail analytics dashboard", "Patient intake redesign"]);
   await dropOn(page, card(page, "Seasonal menu supply"), card(page, "Retail analytics dashboard"), "top");
   await expect.poll(() => cardNames(page, "Proposal")).toEqual([
     "Equipment financing review",
@@ -211,9 +210,8 @@ test("R-PIPE-7 a card can be moved with the keyboard alone", async ({ page }) =>
   await page.waitForTimeout(250);
   await page.keyboard.press("Space"); // drop
   await expect(column(page, "Proposal")).toContainText("Seasonal menu supply", { timeout: 5000 });
-  const deal = (await api(page, "/deals")).find((d: any) => d.name === "Seasonal menu supply");
-  expect(deal.stage).toBe("Proposal");
-  expect(deal.probability).toBe(40);
+  const saved = async () => (await api(page, "/deals")).find((d: any) => d.name === "Seasonal menu supply");
+  await expect.poll(saved).toMatchObject({ stage: "Proposal", probability: 40 });
 });
 
 test("R-PIPE-4 a move the server rejects puts the card back and shows an error", async ({ page, allowedConsole }) => {

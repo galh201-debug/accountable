@@ -17,7 +17,7 @@ def _one(conn, contact_id: int) -> dict:
 
 
 @router.get("")
-def list_contacts(status: str | None = None, conn=Depends(get_conn)):
+def list_contacts(status: str | None = None, conn=Depends(get_conn, scope="function")):
     if status is not None and status not in rules.CONTACT_STATUSES:
         raise ApiError(422, "Unknown status", {"status": f"Must be one of: {', '.join(rules.CONTACT_STATUSES)}"})
     query = queries.contacts_query().order_by(c.c.name)
@@ -27,7 +27,7 @@ def list_contacts(status: str | None = None, conn=Depends(get_conn)):
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactIn, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def create_contact(body: ContactIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     queries.check_exists(conn, o, body.organization_id, "organization_id", "Organization")
     stamp = rules.now_iso(now)
     new_id = conn.execute(insert(c).values(**body.model_dump(), created_at=stamp, updated_at=stamp)).inserted_primary_key[0]
@@ -35,7 +35,7 @@ def create_contact(body: ContactIn, conn=Depends(get_conn), now: datetime = Depe
 
 
 @router.get("/{contact_id}")
-def get_contact(contact_id: int, conn=Depends(get_conn), today=Depends(get_today)):
+def get_contact(contact_id: int, conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
     queries.get_row(conn, c, contact_id, "Contact")
     result = _one(conn, contact_id)
     deals = conn.execute(queries.deals_query().where(d.c.contact_id == contact_id).order_by(d.c.name)).all()
@@ -45,7 +45,7 @@ def get_contact(contact_id: int, conn=Depends(get_conn), today=Depends(get_today
 
 
 @router.patch("/{contact_id}")
-def update_contact(contact_id: int, body: ContactPatch, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def update_contact(contact_id: int, body: ContactPatch, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     queries.get_row(conn, c, contact_id, "Contact")
     changes = body.model_dump(exclude_unset=True)
     for required in ("name", "status"):
@@ -58,7 +58,7 @@ def update_contact(contact_id: int, body: ContactPatch, conn=Depends(get_conn), 
 
 
 @router.get("/{contact_id}/delete-impact")
-def contact_delete_impact(contact_id: int, conn=Depends(get_conn)):
+def contact_delete_impact(contact_id: int, conn=Depends(get_conn, scope="function")):
     queries.get_row(conn, c, contact_id, "Contact")
     return {
         "activities": queries.count(conn, a, a.c.contact_id == contact_id, a.c.kind != "stage_change"),
@@ -67,7 +67,7 @@ def contact_delete_impact(contact_id: int, conn=Depends(get_conn)):
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, conn=Depends(get_conn)):
+def delete_contact(contact_id: int, conn=Depends(get_conn, scope="function")):
     """R-DATA-5 and R-DATA-6: its activities go, its deals stay with no main contact (foreign keys)."""
     queries.get_row(conn, c, contact_id, "Contact")
     # Stage-change entries belong to the deal's history: keep them, just unlink the contact.

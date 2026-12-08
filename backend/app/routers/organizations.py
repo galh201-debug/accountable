@@ -18,7 +18,7 @@ def _with_counts(conn, row):
 
 
 @router.get("")
-def list_organizations(conn=Depends(get_conn)):
+def list_organizations(conn=Depends(get_conn, scope="function")):
     contact_counts = dict(conn.execute(select(c.c.organization_id, func.count()).group_by(c.c.organization_id)).all())
     deal_counts = dict(conn.execute(select(d.c.organization_id, func.count()).group_by(d.c.organization_id)).all())
     rows = conn.execute(select(o).order_by(o.c.name)).all()
@@ -26,7 +26,7 @@ def list_organizations(conn=Depends(get_conn)):
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationIn, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def create_organization(body: OrganizationIn, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     stamp = rules.now_iso(now)
     new_id = conn.execute(
         insert(o).values(**body.model_dump(), created_at=stamp, updated_at=stamp)
@@ -35,7 +35,7 @@ def create_organization(body: OrganizationIn, conn=Depends(get_conn), now: datet
 
 
 @router.get("/{org_id}")
-def get_organization(org_id: int, conn=Depends(get_conn), today=Depends(get_today)):
+def get_organization(org_id: int, conn=Depends(get_conn, scope="function"), today=Depends(get_today)):
     row = queries.get_row(conn, o, org_id, "Organization")
     contacts = conn.execute(queries.contacts_query().where(c.c.organization_id == org_id).order_by(c.c.name)).all()
     deals = conn.execute(queries.deals_query().where(d.c.organization_id == org_id).order_by(d.c.name)).all()
@@ -46,7 +46,7 @@ def get_organization(org_id: int, conn=Depends(get_conn), today=Depends(get_toda
 
 
 @router.patch("/{org_id}")
-def update_organization(org_id: int, body: OrganizationPatch, conn=Depends(get_conn), now: datetime = Depends(get_now)):
+def update_organization(org_id: int, body: OrganizationPatch, conn=Depends(get_conn, scope="function"), now: datetime = Depends(get_now)):
     queries.get_row(conn, o, org_id, "Organization")
     changes = body.model_dump(exclude_unset=True)
     if "name" in changes and changes["name"] is None:
@@ -57,7 +57,7 @@ def update_organization(org_id: int, body: OrganizationPatch, conn=Depends(get_c
 
 
 @router.get("/{org_id}/delete-impact")
-def organization_delete_impact(org_id: int, conn=Depends(get_conn)):
+def organization_delete_impact(org_id: int, conn=Depends(get_conn, scope="function")):
     queries.get_row(conn, o, org_id, "Organization")
     return {
         "contacts": queries.count(conn, c, c.c.organization_id == org_id),
@@ -66,7 +66,7 @@ def organization_delete_impact(org_id: int, conn=Depends(get_conn)):
 
 
 @router.delete("/{org_id}", status_code=204)
-def delete_organization(org_id: int, conn=Depends(get_conn)):
+def delete_organization(org_id: int, conn=Depends(get_conn, scope="function")):
     """R-DATA-4: its contacts and deals are kept and unlinked (foreign key ON DELETE SET NULL)."""
     queries.get_row(conn, o, org_id, "Organization")
     conn.execute(delete(o).where(o.c.id == org_id))

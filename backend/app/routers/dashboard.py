@@ -39,7 +39,7 @@ def funnel(deals) -> list[dict]:
 
 
 @router.get("/dashboard")
-def get_dashboard(conn=Depends(get_conn), today: date = Depends(get_today)):
+def get_dashboard(conn=Depends(get_conn, scope="function"), today: date = Depends(get_today)):
     deals = conn.execute(select(d)).all()
     this_month = today.strftime("%Y-%m")
 
