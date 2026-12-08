@@ -71,3 +71,4 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 ## Documents
 
 - `docs/spec.md` (was `specs.md`) now describes the whole product and is the first thing to read. The MVP's intent and plan are in `docs/changes/mvp/`, kept as written, so the paths inside them are the old ones.
+- Coding standards are in `docs/STANDARDS.md`. `AGENTS.md` points to them and `docs/REVIEW.md` has a review pass for them.
