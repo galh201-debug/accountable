@@ -26,6 +26,9 @@ export default defineConfig({
     css: false,
     // Whole-page tests under coverage can pass the 5 s default on a busy machine.
     testTimeout: 15_000,
+    // One worker per core starves a laptop on battery or low on memory, and tests then time out.
+    maxWorkers: 4,
+    minWorkers: 1,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       include: ["src/**/*.{ts,tsx}"],

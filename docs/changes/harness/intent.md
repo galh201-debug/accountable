@@ -10,3 +10,6 @@ So that people and coding agents get the same, automatic answer to "is this chan
 - `npm run check:quick` is the same without the end-to-end tests.
 - `npm run format` fixes the formatting.
 - What the checks find is fixed without weakening rules. A rule that doesn't suit the project is raised with Gal first.
+- A lefthook pre-commit hook formats the staged files, then runs lint, types and gitleaks, without the tests.
+- A coding agent hook runs `npm run check:quick` at the end of a turn and sends a failure back, blocking only once.
+- A coding agent hook blocks any edit to `.env`.

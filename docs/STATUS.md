@@ -4,7 +4,7 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## How to run
 
-You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (only for the end-to-end tests) and [gitleaks](https://github.com/gitleaks/gitleaks) (only for `npm run check`).
+You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (only for the end-to-end tests) and [gitleaks](https://github.com/gitleaks/gitleaks) (for `npm run check` and for committing).
 
 ```
 npm install        once, to install the frontend and test tools
@@ -24,7 +24,7 @@ npm run format     fixes the formatting
 
 | Layer | Result |
 | --- | --- |
-| Backend (pytest) | 129 tests, 97% coverage |
+| Backend (pytest) | 143 tests, 97% coverage |
 | Frontend (Vitest) | 104 tests, 97% line and 88% function coverage |
 | End to end (Playwright, installed Chrome) | 43 tests, each also fails on any browser console error |
 | Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/spec.md` has a test that names it |
@@ -77,6 +77,12 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 - Two exceptions, agreed by Gal: the secret scan of files on disk also skips `.venv`, `node_modules.broken` and `.claude/worktrees` (`gitleaks.toml`), and one lint line is exempt for TanStack Table (`DataTable.tsx`).
 - Fixed along the way: two ways round the `reviewer` read-only hook; deleting an activity and marking a follow-up now show an error when they fail; "1 deals" wording; Enter opens a focused pipeline card.
 - `npm audit` reports advisories in the test tools (Vitest and what it uses). Fixing them means a major upgrade, not done.
+
+## Hooks (8 Dec 2026)
+
+- **Before a commit** (`lefthook.yml`, installed by `npm install`): formats the staged files, then lint, types and gitleaks. About 35 seconds here. Tested with real commits in a copy of the repo.
+- **End of a Claude Code turn** (`.claude/hooks/check_on_stop.py`): runs `npm run check:quick`, sends a failure back once. Tested in a separate session with a planted lint error.
+- **`.env` protection** (`.claude/hooks/protect_env.py`): blocks file edits, and any shell command that names `.env`, even one that only mentions it. It cannot catch a script that builds the name indirectly.
 
 ## Documents
 

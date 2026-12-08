@@ -15,7 +15,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
 
-Code is checked by Prettier and ESLint (frontend), ruff and ty (backend), tsc and gitleaks, all run by `npm run check`. No function may have a cyclomatic complexity over 15. gitleaks is not an npm or Python package, so install it separately (`winget install Gitleaks.Gitleaks` or `brew install gitleaks`).
+Code is checked by Prettier and ESLint (frontend), ruff and ty (backend), tsc and gitleaks, all run by `npm run check`. No function may have a cyclomatic complexity over 15. gitleaks is not an npm or Python package, so install it separately (`winget install Gitleaks.Gitleaks` or `brew install gitleaks`). lefthook runs the quick checks before each commit.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

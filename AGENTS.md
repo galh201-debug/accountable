@@ -26,3 +26,9 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm test` runs everything: the spec check, backend (pytest), frontend unit tests (Vitest) and end-to-end tests (Playwright). It stops and exits non-zero if any layer fails, or if backend or frontend unit test coverage is under 80%.
 - Run `npm run check` before saying work is done. Fix failures until it passes; do not skip or weaken tests to get a pass.
 - It uses its own database and ports, never `data/`. It takes a couple of minutes.
+
+## Hooks
+
+- Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Don't skip it with `--no-verify`.
+- In Claude Code (`.claude/settings.json`), `npm run check:quick` runs when a turn ends and sends a failure back once.
+- Claude Code may not edit `.env`, and any shell command that names it is blocked too. Ask the user to make the change.

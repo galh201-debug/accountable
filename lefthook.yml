@@ -1,0 +1,21 @@
+# Runs before every commit. Quick checks only: the tests are in `npm run check`.
+glob_matcher: doublestar
+
+pre-commit:
+  # In order, stopping at the first failure.
+  piped: true
+  jobs:
+    - name: format frontend
+      glob: ["frontend/**/*", "e2e/**/*", "scripts/**/*", "eslint.config.mjs"]
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: format backend
+      glob: ["backend/**/*.py", ".claude/hooks/**/*.py"]
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    - name: lint
+      run: npm run check:lint
+    - name: types
+      run: npm run check:types
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --redact --no-banner .
