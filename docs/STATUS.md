@@ -57,3 +57,8 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 - **Chosen design: mockup 3, "Compact"** (`docs/mockup/mockup-3-compact.html`). Screenshots: `mockup-3-compact-dashboard.png` and `mockup-3-compact-pipeline.png`. Two other layouts were drawn and not chosen; they are on the branch `worktree-mockups`.
 - **Compared with the mockup in a browser (7 Dec 2026)** and the dashboard and pipeline layouts brought in line: header "Add deal" button, four summary tiles (follow-ups tile added, deals-won count moved into the revenue tile's note), donut of expected revenue, centred funnel, stage band in the pipeline strip, mockup icons, wider board columns. **Not built: the "Search records" box** in the header (no global search in the spec) and the "GC" avatar in the sidebar. Side-by-side pictures: `e2e/.tmp/cmp/` (not committed).
 - Screenshots of the built app are written to `e2e/screenshots/` by the end-to-end run, for comparing by eye.
+
+## Subagents
+
+- Added two Claude Code subagents in `.claude/agents/`: `reviewer` (reviews a branch against `docs/REVIEW.md`) and `ui-check` (checks the running app in the browser). Both were run once on 2026-12-08: `ui-check` on the Dashboard and Pipeline of the `main` app (found sideways page scroll on Pipeline, a scrolling sidebar on Dashboard and brand issues, none fixed yet), `reviewer` on commit `4178c0f` (nothing important, four nits).
+- Added a hook, `.claude/hooks/reviewer_readonly.py`, that blocks any `reviewer` command not on its list of reading commands. Tested on sample commands. The `reviewer` run had no blocked commands, so blocking inside a run is still unconfirmed.
