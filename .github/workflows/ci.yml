@@ -1,0 +1,55 @@
+name: CI
+
+# Runs on every push to any branch. Uses no secrets.
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # gitleaks scans the whole git history, not just the latest files.
+          fetch-depth: 0
+
+      # First, so that a leaked secret fails the run straight away.
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          sudo mv gitleaks /usr/local/bin/
+      - name: Scan the history and the files for secrets
+        run: |
+          gitleaks git --redact --no-banner .
+          gitleaks dir --redact --no-banner --config gitleaks.toml .
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # setup-uv has no major version tags, so it is pinned to a full version.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: latest
+
+      - run: npm ci
+      - run: uv sync --frozen
+
+      # The end-to-end tests drive Google Chrome, which the runner already has.
+      - run: npm run check
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            test-results/
+          if-no-files-found: ignore

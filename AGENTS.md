@@ -30,5 +30,5 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Hooks
 
 - Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Don't skip it with `--no-verify`.
-- In Claude Code (`.claude/settings.json`), `npm run check:quick` runs when a turn ends and sends a failure back once.
+- In Claude Code (`.claude/settings.json`), `npm run check:quick` runs when a turn ends, unless no file changed since the last passing check. It sends a failure back once.
 - Claude Code may not edit `.env`, and any shell command that names it is blocked too. Ask the user to make the change.

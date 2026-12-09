@@ -47,25 +47,79 @@ def test_allows_everything_else(tool_input):
 
 
 @pytest.fixture
-def stop_hook():
+def repo(tmp_path):
+    """A small git repository for the stop hook to look at, never the real project."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "app.py").write_text("print('hi')\n")
+    return tmp_path
+
+
+@pytest.fixture
+def stop_hook(repo, monkeypatch):
     spec = importlib.util.spec_from_file_location("check_on_stop", HOOKS / "check_on_stop.py")
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "PROJECT", repo)
     return module
 
 
-def checks_that_exit(code):
-    return lambda: subprocess.CompletedProcess([], code, stdout="lint: something is wrong")
+class Checks:
+    """Stands in for npm run check:quick, and counts how often it was run."""
+
+    def __init__(self, hook, monkeypatch, code=0):
+        self.runs, self.code = 0, code
+        monkeypatch.setattr(hook, "run_checks", self.run)
+
+    def run(self):
+        self.runs += 1
+        return subprocess.CompletedProcess([], self.code, stdout="lint: something is wrong")
 
 
 @pytest.mark.parametrize(("check_result", "hook_result"), [(0, 0), (1, 2)])
 def test_stop_hook_blocks_only_on_failure(stop_hook, monkeypatch, capsysbinary, check_result, hook_result):
-    monkeypatch.setattr(stop_hook, "run_checks", checks_that_exit(check_result))
+    Checks(stop_hook, monkeypatch, check_result)
     assert stop_hook.main({"stop_hook_active": False}) == hook_result
     assert (b"something is wrong" in capsysbinary.readouterr().err) == (hook_result == 2)
 
 
 def test_stop_hook_lets_the_second_stop_through(stop_hook, monkeypatch):
-    monkeypatch.setattr(stop_hook, "run_checks", lambda: pytest.fail("the checks must not run again"))
+    checks = Checks(stop_hook, monkeypatch, 1)
     assert stop_hook.main({"stop_hook_active": True}) == 0
+    assert checks.runs == 0
+
+
+def test_stop_hook_skips_a_turn_that_changed_nothing(stop_hook, monkeypatch):
+    checks = Checks(stop_hook, monkeypatch)
+    assert [stop_hook.main({}) for _ in range(3)] == [0, 0, 0]
+    assert checks.runs == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda repo: (repo / "app.py").write_text("print('changed')\n"),
+        lambda repo: (repo / "new.py").write_text("x = 1\n"),
+        lambda repo: (repo / "app.py").unlink(),
+    ],
+    ids=["an edit", "a new file", "a deleted file"],
+)
+def test_stop_hook_checks_again_after_a_change(stop_hook, monkeypatch, repo, change):
+    checks = Checks(stop_hook, monkeypatch)
+    stop_hook.main({})
+    change(repo)
+    stop_hook.main({})
+    assert checks.runs == 2
+
+
+def test_stop_hook_ignores_ignored_files_and_keeps_checking_after_a_failure(stop_hook, monkeypatch, repo):
+    (repo / ".gitignore").write_text("scratch.txt\n")
+    checks = Checks(stop_hook, monkeypatch)
+    stop_hook.main({})
+    (repo / "scratch.txt").write_text("not part of the project")
+    stop_hook.main({})
+    assert checks.runs == 1
+    checks.code = 1
+    (repo / "app.py").write_text("print('broken')\n")
+    assert [stop_hook.main({}), stop_hook.main({})] == [2, 2]
+    assert checks.runs == 3

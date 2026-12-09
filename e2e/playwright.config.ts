@@ -20,7 +20,8 @@ export default defineConfig({
   workers: 1,
   timeout: 45_000,
   expect: { timeout: 8_000 },
-  reporter: [["list"]],
+  // On GitHub (CI is set) also write an HTML report, which the workflow keeps when a run fails.
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   outputDir: "../test-results",
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
