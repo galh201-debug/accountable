@@ -20,13 +20,13 @@ npm run format     fixes the formatting
 - `npm test` uses its own database in `e2e/.tmp` and its own ports (8765, 5199). It never touches `data/`. It builds the frontend first, so allow a couple of minutes.
 - Systems tried: **Windows only**. Commands are npm scripts with no shell-specific syntax, but Mac and Linux have not been run.
 
-## Test results (Windows, 8 Dec 2026)
+## Test results (Windows, 9 Dec 2026)
 
 | Layer | Result |
 | --- | --- |
-| Backend (pytest) | 143 tests, 97% coverage |
-| Frontend (Vitest) | 104 tests, 97% line and 88% function coverage |
-| End to end (Playwright, installed Chrome) | 43 tests, each also fails on any browser console error |
+| Backend (pytest) | 148 tests, 97% coverage |
+| Frontend (Vitest) | 123 tests, 97% line and 88% function coverage |
+| End to end (Playwright, installed Chrome) | 52 tests, each also fails on any browser console error |
 | Spec check (`scripts/check-spec-coverage.mjs`) | every automated ID in `docs/spec.md` has a test that names it |
 
 ## Decisions made while building
