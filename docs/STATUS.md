@@ -96,6 +96,10 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 - **End of a Claude Code turn** (`.claude/hooks/check_on_stop.py`): runs `npm run check:quick` only if a file changed since the last passing check (the result is kept in `.git`), and sends a failure back once. Tested in separate Claude Code sessions: first turn checked, an unchanged turn skipped (6 s instead of over 2 minutes), a planted lint error blocked once.
 - **`.env` protection** (`.claude/hooks/protect_env.py`): blocks file edits, and any shell command that names `.env`, even one that only mentions it. It cannot catch a script that builds the name indirectly.
 
+## CI (9 Dec 2026)
+
+- GitHub Actions (`.github/workflows/ci.yml`) now runs `npm run check:quick`, so it leaves out the end-to-end tests. They still run on your computer in `npm run check`. The Playwright report upload step was removed, since only those tests produced it.
+
 ## Documents
 
 - `docs/spec.md` (was `specs.md`) now describes the whole product and is the first thing to read. The MVP's intent and plan are in `docs/changes/mvp/`, kept as written, so the paths inside them are the old ones.
