@@ -8,7 +8,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## Product
 
-Accountable is a business management system: a sales CRM that is meant to grow into a full Business OS, including ERP. Today it is a sales CRM for one salesperson, running on their own computer, with no other systems involved. It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. It should feel sharp, modern and professional.
+Accountable is a business management system: a sales CRM that is meant to grow into a full Business OS, including ERP. Today it is a sales CRM for one salesperson, running on their own computer, with no other systems involved. It has five sections: Dashboard, Organizations, Contacts, Deals and Pipeline, in a light mode and a dark mode. It should feel sharp, modern and professional.
 
 It is also a course project and a learning exercise: the goal is a polished app that can be demoed and that its owner, a product manager, understands well enough to explain. It is not yet a tool to run a real business on, so data safety beyond saving changes locally is not a goal.
 
@@ -108,15 +108,23 @@ Each requirement has an ID so tests and `docs/STATUS.md` can refer to it.
 
 ### 1.9 Quality
 
-- **R-QA-1** Light mode only, designed for laptop and desktop screens (1280 px wide and up; usable at 1024 px).
+- **R-QA-1** Light and dark mode (see 1.10 below for dark mode), designed for laptop and desktop screens (1280 px wide and up; usable at 1024 px).
 - **R-QA-2** No errors in the browser console during normal use.
-- **R-QA-3** Text contrast meets WCAG AA. Every control works from the keyboard and has a visible focus state.
+- **R-QA-3** Text contrast meets WCAG AA in dark mode, and in light mode apart from the gap listed in section 3. Every control works from the keyboard and has a visible focus state.
 - **R-QA-4** Pages show a loading state and a clear error message if the backend can't be reached.
-- **R-QA-5** Before a version is called done, it is used end to end in a real browser, every section and action, each screen checked by eye.
+- **R-QA-5** Before a version is called done, it is used end to end in a real browser, every section and action, each screen checked by eye, in both modes.
 
-### 1.10 Not in the product today
+### 1.10 Dark mode
 
-Sign-in and users, dark mode, phone layouts, AI features, email, calendar or phone integrations, other currencies, reports beyond the dashboard, tags and custom fields, editing the stages, importing and exporting, a global search across records. Nor can people other than the user of this computer reach the app.
+- **R-DARK-1** Every page has a toggle at the bottom of the left rail, above the Accountable name. It switches between light and dark mode at once, without a reload. It has a text label for screen readers and works from the keyboard.
+- **R-DARK-2** Light mode is the default. The choice is saved in the browser (local storage) and used on the next visit and after a reload. Nothing is sent to the backend or stored in the database.
+- **R-DARK-3** Every section and screen follows the mode: tables, detail pages, pipeline, dashboard, charts, side panels, dialogs, forms, error and empty messages.
+- **R-DARK-4** Text, icons and controls in dark mode meet WCAG AA. Where a brand color fails on its background, dark mode uses an adjusted shade of the same hue.
+- **R-DARK-5** Light mode looks exactly as before, apart from the toggle.
+
+### 1.11 Not in the product today
+
+Sign-in and users, phone layouts, following the device's own dark mode setting, AI features, email, calendar or phone integrations, other currencies, reports beyond the dashboard, tags and custom fields, editing the stages, importing and exporting, a global search across records. Nor can people other than the user of this computer reach the app.
 
 ## 2. Design
 
@@ -176,7 +184,7 @@ List endpoints return all rows. Sorting, searching and filtering happen in the b
 
 ### 2.4 Screens
 
-A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations) and the Accountable name at the bottom, and a main area on the page background. Panels are white and rounded, with no outlines and no one-edge borders. Separation comes from spacing and soft shadows. The layout follows `docs/mockup/mockup-3-compact.html`.
+A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations), the light/dark toggle and the Accountable name at the bottom, and a main area on the page background. Panels are white (black in dark mode) and rounded, with no outlines and no one-edge borders. Separation comes from spacing, soft shadows and, in dark mode, the step between panel and page color. The layout follows `docs/mockup/mockup-3-compact.html`.
 
 - **Dashboard**: an "Add deal" button in the header. A row of four summary tiles: revenue won this month (with the number of deals won and last month's revenue), open pipeline value, expected revenue, and follow-ups waiting. Then the line chart of revenue won, the bar chart of deals won and a donut of expected revenue by open stage. Then the sales funnel, the open pipeline by stage (bars for value and expected revenue) and follow-ups (overdue first). Recent activity is a table across the bottom.
 - **Tables**: page title, record count and Add button at the top, then the search box (and status filter on Contacts), then the table in one panel, sorted by name at first. Rows highlight on hover. Row actions (edit, delete) sit at the right as icon buttons with labels for screen readers. Clicking a name opens its page.
@@ -188,13 +196,14 @@ A fixed, narrow left rail with the Accountable mark at the top, the five section
 ### 2.5 Brand
 
 - **Fonts**: Instrument Sans for headings and body. Instrument Serif only for an accent, such as the tagline in the sidebar. JetBrains Mono for numbers in tables, tiles and charts, and for identifiers. Fonts are bundled with the app (not loaded from Google at run time), because the app must work offline.
-- **Surfaces**: page `#F0F4F5`, panels and cards white, text Midnight `#073B4C`.
+- **Surfaces**: light mode: page `#F0F4F5`, panels and cards white, text Midnight `#073B4C`. Dark mode: page `#04232E`, panels and cards black, text Sea Mist `#CDD8DB`.
+- **Tokens**: every color is a named token with a light and a dark value, defined in one place. Components use tokens only, with no per-component dark overrides.
 - **Colors**:
   - Primary buttons: Sea Green `#06D6A0` with Midnight text.
   - Secondary: Marigold `#FFC145`. Tertiary: Coral `#F78C6B`. Information: Cerulean `#118AB2` with white text. Alerts, late items and destructive actions: Raspberry `#EF476F` with white text.
-  - Sea Green and Marigold are too bright for small text on white, so text and icons in those colors use a darker shade of the same hue.
-- **Stage colors**: New is a neutral grey-blue tint of Midnight, Qualified is Cerulean, Proposal is Marigold, Negotiation is Coral, Won is Sea Green, Lost is Raspberry. The stage always appears as a text label too, so color is never the only signal.
-- **Chart colors**: series use Sea Green, Marigold and Coral in that order, then Cerulean and Raspberry. A single series uses Sea Green. Chart styling follows the dataviz skill (direct labels, light gridlines, no 3D).
+  - Sea Green and Marigold are too bright for small text on white, so on light backgrounds text and icons in those colors use a darker shade of the same hue, and on dark backgrounds a lighter one. In dark mode, buttons and tags that would put white text on Cerulean or Raspberry below AA use an adjusted shade of that color.
+- **Stage colors**: New is a neutral grey-blue tint of Midnight, Qualified is Cerulean, Proposal is Marigold, Negotiation is Coral, Won is Sea Green, Lost is Raspberry. In dark mode New is a grey-blue tint of Sea Mist, and the others keep their hue, adjusted for contrast. The stage always appears as a text label too, so color is never the only signal.
+- **Chart colors**: series use Sea Green, Marigold and Coral in that order, then Cerulean and Raspberry. A single series uses Sea Green. Chart styling follows the dataviz skill (direct labels, light gridlines, no 3D). In dark mode, axes, gridlines, labels and hover details use the dark tokens and stay readable.
 - **Shapes**: rounded panels and cards. No outlines on panels. The only gradient is a faint fill under the revenue line chart. No one-edge borders and no single line across the top of a page.
 - **Tone**: plain business English, short labels, no exclamation marks, no jargon. Money always carries its currency, for example `$12,400 USD`. Empty states and errors say what happened and what to do next.
 
@@ -211,7 +220,7 @@ A fixed, narrow left rail with the Accountable mark at the top, the five section
 
 - **Backend (pytest)**: required fields, delete rules, probability on stage change, timeline entries, card ordering after moves, dashboard figures against known data, seed counts and shape.
 - **Frontend (Vitest)**: formatting (money, dates), table sorting and search, form validation, board totals.
-- **End to end (Playwright, installed Chrome)**: covers each main journey: start and land on the dashboard, add/search/sort/edit/delete in each table, status filter, drag a card to another column and within a column and refresh, add a deal in a column, log an activity and follow-up and mark it done, dashboard figures after a deal is won, console free of errors.
+- **End to end (Playwright, installed Chrome)**: covers each main journey, including that the dark mode toggle works and is remembered after a reload: start and land on the dashboard, add/search/sort/edit/delete in each table, status filter, drag a card to another column and within a column and refresh, add a deal in a column, log an activity and follow-up and mark it done, dashboard figures after a deal is won, console free of errors.
 - Tests use a separate database file, created fresh for each run.
 - Unit tests cover at least 80% of the backend and of the frontend.
 - `npm run check` runs formatting, lint, type and secret checks, then `npm test`.
@@ -232,5 +241,5 @@ docs/changes/<branch> intent and plan for each change
 ## 3. Open points
 
 - Confirm R-DATA-6: a deleted contact is cleared from its deals, and the deals stay.
-- R-QA-3 is not fully met: white text on Raspberry and on Cerulean, both set by the brand, is below the contrast level for small text.
+- R-QA-3 is not fully met in light mode: white text on Raspberry and on Cerulean, both set by the brand, is below the contrast level for small text.
 - R-RUN-4 has only been tried on Windows.
