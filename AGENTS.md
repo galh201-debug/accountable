@@ -18,6 +18,10 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Read only the current change's folder. Other folders are history and may be out of date.
 - When a change alters what the product does, update `docs/spec.md` to match.
 
+## Deploy
+
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
+
 ## Testing
 
 - `npm run check` runs every check: formatting (Prettier, ruff), lint and a complexity limit of 15 (ESLint, ruff), types (tsc, ty), secrets (gitleaks), then `npm test`. It fails if any of them fails.
