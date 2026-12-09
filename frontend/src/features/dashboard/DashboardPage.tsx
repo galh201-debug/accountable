@@ -26,10 +26,11 @@ import { ErrorState, Loading } from "../../components/States";
 import { countOf, formatDate, formatMoney, formatMoneyShort, formatMonth, followUpText } from "../../lib/format";
 import { STAGE_COLORS } from "../../lib/stages";
 
-const GREEN = "#06D6A0";
-const MIDNIGHT = "#073B4C";
-const MUTED = "#5B7782";
-const GRID = "#E3EAEC";
+// CSS variables, so the charts follow the light or dark mode.
+const GREEN = "var(--sea-green)";
+const INK = "var(--ink)";
+const MUTED = "var(--muted)";
+const GRID = "var(--grid)";
 const AXIS_TICK = { fill: MUTED, fontSize: 11, fontFamily: "JetBrains Mono" };
 
 function Money({ cents }: { cents: number }) {
@@ -201,7 +202,7 @@ export function DashboardPage() {
       </PageTop>
       <div className="band">
         <Tile
-          color="#06D6A0"
+          color="var(--sea-green)"
           label="Revenue won this month"
           value={<Money cents={d.tiles.revenue_won_month_cents} />}
           note={
@@ -215,21 +216,21 @@ export function DashboardPage() {
           spark={months.map((m) => m.revenue_cents)}
         />
         <Tile
-          color="#FFC145"
+          color="var(--marigold)"
           label="Open pipeline value"
           value={<Money cents={d.tiles.open_pipeline_cents} />}
           note={countOf(d.tiles.open_deal_count, "open deal")}
           testId="tile-pipeline"
         />
         <Tile
-          color="#F78C6B"
+          color="var(--coral)"
           label="Expected revenue"
           value={<Money cents={d.tiles.expected_revenue_cents} />}
           note="Value × probability of close"
           testId="tile-expected"
         />
         <Tile
-          color="#118AB2"
+          color="var(--cerulean)"
           label="Follow-ups waiting"
           value={overdue + upcoming}
           note={`${overdue} overdue, ${upcoming} coming up`}
@@ -303,7 +304,15 @@ export function DashboardPage() {
                   strokeLinecap="round"
                   dot={(p: { cx?: number; cy?: number; index?: number }) =>
                     p.index === months.length - 1 ? (
-                      <circle key="now" cx={p.cx} cy={p.cy} r={5} fill="#fff" stroke={GREEN} strokeWidth={2.5} />
+                      <circle
+                        key="now"
+                        cx={p.cx}
+                        cy={p.cy}
+                        r={5}
+                        fill="var(--panel)"
+                        stroke={GREEN}
+                        strokeWidth={2.5}
+                      />
                     ) : (
                       <g key={`blank-${p.index}`} />
                     )
@@ -349,7 +358,7 @@ export function DashboardPage() {
                 />
                 <Tooltip
                   content={<ChartTip format={(n) => `${n} deal${n === 1 ? "" : "s"} won`} />}
-                  cursor={{ fill: "rgba(7,59,76,.05)" }}
+                  cursor={{ fill: "var(--faint)" }}
                 />
                 <Bar dataKey="deals_won" fill={GREEN} radius={[5, 5, 0, 0]} maxBarSize={22} isAnimationActive={false}>
                   {months.map((m) => (
@@ -358,7 +367,7 @@ export function DashboardPage() {
                   <LabelList
                     dataKey="deals_won"
                     position="top"
-                    fill={MIDNIGHT}
+                    fill={INK}
                     fontSize={11}
                     fontWeight={600}
                     fontFamily="JetBrains Mono"
@@ -473,11 +482,11 @@ export function DashboardPage() {
           </div>
           <div className="legend-line">
             <span>
-              <i style={{ background: "#9FB4BC" }} />
+              <i style={{ background: "var(--stage-new-bar)" }} />
               Expected revenue
             </span>
             <span>
-              <i style={{ background: "#9FB4BC", opacity: 0.35 }} />
+              <i style={{ background: "var(--stage-new-bar)", opacity: 0.35 }} />
               Total value
             </span>
           </div>

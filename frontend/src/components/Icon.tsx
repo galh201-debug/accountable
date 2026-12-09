@@ -24,6 +24,7 @@ const PATHS: Record<string, string> = {
   down: "M6 10l6 6 6-6",
   undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   x: "M6 6l12 12M18 6 6 18",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
 };
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {

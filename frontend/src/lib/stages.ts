@@ -15,15 +15,19 @@ export const STAGE_PROBABILITY: Record<Stage, number> = {
   Lost: 0,
 };
 
-/** Stage colours from the brand. `ink` is a text colour that passes contrast on `bg`. */
-export const STAGE_COLORS: Record<Stage, { bg: string; ink: string; bar: string }> = {
-  New: { bg: "#9FB4BC", ink: "#073B4C", bar: "#9FB4BC" },
-  Qualified: { bg: "#118AB2", ink: "#FFFFFF", bar: "#118AB2" },
-  Proposal: { bg: "#FFC145", ink: "#073B4C", bar: "#E0A020" },
-  Negotiation: { bg: "#F78C6B", ink: "#073B4C", bar: "#F78C6B" },
-  Won: { bg: "#06D6A0", ink: "#073B4C", bar: "#06D6A0" },
-  Lost: { bg: "#EF476F", ink: "#FFFFFF", bar: "#EF476F" },
-};
+/**
+ * Stage colours, as CSS variables so they follow the light or dark mode (values are in base.css).
+ * `ink` is a text colour that passes contrast on `bg`.
+ */
+function stageColors(stage: Stage): { bg: string; ink: string; bar: string } {
+  const name = stage.toLowerCase();
+  return { bg: `var(--stage-${name}-bg)`, ink: `var(--stage-${name}-ink)`, bar: `var(--stage-${name}-bar)` };
+}
+
+export const STAGE_COLORS = Object.fromEntries(STAGES.map((stage) => [stage, stageColors(stage)])) as Record<
+  Stage,
+  ReturnType<typeof stageColors>
+>;
 
 export function isOpenStage(stage: Stage): boolean {
   return stage !== "Won" && stage !== "Lost";

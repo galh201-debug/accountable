@@ -158,8 +158,8 @@ function ColumnView({
             </span>
           </div>
         </div>
-        <div className="bar" style={{ background: "rgba(255,255,255,.35)" }}>
-          <i style={{ width: `${share}%`, background: "rgba(7,59,76,.72)" }} />
+        <div className="bar" style={{ background: "var(--chip-track)" }}>
+          <i style={{ width: `${share}%`, background: "var(--chip-fill)" }} />
         </div>
       </div>
       <SortableContext items={column.deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>

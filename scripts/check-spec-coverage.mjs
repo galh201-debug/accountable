@@ -10,7 +10,7 @@ const strict = process.argv.includes("--strict");
 // IDs that need a person to look. They are ticked by hand in docs/STATUS.md ("- [x] R-QA-3").
 const MANUAL = {
   "R-DASH-7": "charts have hover details, labelled axes and readable values (visual check)",
-  "R-QA-1": "light mode, 1024 px and up (visual check)",
+  "R-QA-1": "light and dark mode, 1024 px and up (visual check)",
   "R-QA-3": "contrast and keyboard focus (contrast check)",
   "R-QA-5": "full walkthrough in a real browser",
 };

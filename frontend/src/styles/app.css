@@ -6,7 +6,7 @@
   min-height: 100vh;
 }
 .rail {
-  background: var(--midnight);
+  background: var(--inverse);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -57,7 +57,7 @@
   height: 22px;
 }
 .rail nav a:hover {
-  background: rgba(205, 216, 219, 0.12);
+  background: var(--rail-hover);
 }
 .rail nav a[aria-current="page"] {
   background: var(--sea-green);
@@ -66,6 +66,30 @@
 }
 .rail .spacer {
   flex: 1;
+}
+.theme-toggle {
+  width: 76px;
+  padding: 9px 0 7px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+.theme-toggle .icon {
+  width: 22px;
+  height: 22px;
+}
+.theme-toggle:hover {
+  background: var(--rail-hover);
+}
+.theme-toggle[aria-pressed="true"] {
+  background: var(--sea-green);
+  color: var(--midnight);
+  font-weight: 700;
 }
 .rail .tagline {
   font-family: var(--serif);
@@ -127,18 +151,18 @@ main {
   cursor: not-allowed;
 }
 .btn-danger {
-  background: var(--raspberry);
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-strong);
 }
 .btn-danger:hover {
-  background: #dd3a61;
+  background: var(--danger-hover);
 }
 .btn-info {
-  background: var(--cerulean);
-  color: #fff;
+  background: var(--info);
+  color: var(--on-strong);
 }
 .btn-quiet:hover {
-  background: var(--sea-mist);
+  background: var(--quiet-hover);
 }
 .icon-btn {
   width: 32px;
@@ -150,10 +174,10 @@ main {
 }
 .icon-btn:hover {
   background: var(--page);
-  color: var(--midnight);
+  color: var(--ink);
 }
 .icon-btn.danger:hover {
-  background: rgba(239, 71, 111, 0.12);
+  background: var(--wash-danger-hover);
   color: var(--raspberry-ink);
 }
 .link {
@@ -225,7 +249,7 @@ main {
   background: none;
   padding: 10px 0;
   font: inherit;
-  color: var(--midnight);
+  color: var(--ink);
   width: 100%;
 }
 .search:focus-within {
@@ -247,8 +271,8 @@ main {
   color: var(--muted);
 }
 .segmented button[aria-pressed="true"] {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 
 /* Tables */
@@ -278,7 +302,7 @@ th button {
 }
 th button:hover,
 th[aria-sort] button {
-  color: var(--midnight);
+  color: var(--ink);
 }
 td {
   padding: 10px;
@@ -336,15 +360,15 @@ td.name a:hover {
   text-transform: capitalize;
 }
 .status-lead {
-  background: rgba(255, 193, 69, 0.34);
+  background: var(--wash-marigold);
   color: var(--marigold-ink);
 }
 .status-qualified {
-  background: rgba(17, 138, 178, 0.16);
+  background: var(--wash-cerulean);
   color: var(--cerulean-ink);
 }
 .status-customer {
-  background: rgba(6, 214, 160, 0.22);
+  background: var(--wash-green);
   color: var(--sea-green-ink);
 }
 
@@ -359,14 +383,14 @@ td.name a:hover {
   gap: 12px;
 }
 .state h3 {
-  color: var(--midnight);
+  color: var(--ink);
   font-size: 16px;
 }
 .state.error h3 {
   color: var(--raspberry-ink);
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--grid), #f4f8f9, var(--grid));
+  background: linear-gradient(90deg, var(--grid), var(--skeleton-shine), var(--grid));
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
   border-radius: 10px;
@@ -392,7 +416,7 @@ td.name a:hover {
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.38);
+  background: var(--scrim);
   z-index: 40;
   display: flex;
 }
@@ -413,7 +437,7 @@ td.name a:hover {
 }
 .side {
   position: relative;
-  background: var(--panel);
+  background: var(--raised);
   width: 440px;
   max-width: 100%;
   height: 100%;
@@ -422,7 +446,7 @@ td.name a:hover {
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
-  box-shadow: -8px 0 30px rgba(7, 59, 76, 0.18);
+  box-shadow: var(--shadow-side);
 }
 .side h2 {
   font-size: 20px;
@@ -430,7 +454,7 @@ td.name a:hover {
 }
 .dialog {
   position: relative;
-  background: var(--panel);
+  background: var(--raised);
   border-radius: 20px;
   padding: 26px 28px;
   width: 440px;
@@ -438,7 +462,7 @@ td.name a:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 20px 50px rgba(7, 59, 76, 0.3);
+  box-shadow: var(--shadow-dialog);
 }
 .dialog h2 {
   font-size: 18px;
@@ -474,7 +498,7 @@ form {
 .field select,
 .field textarea {
   font: inherit;
-  color: var(--midnight);
+  color: var(--ink);
   background: var(--page);
   border: 2px solid transparent;
   border-radius: 10px;
@@ -490,7 +514,7 @@ form {
 .field textarea:focus {
   outline: 3px solid var(--cerulean);
   outline-offset: 1px;
-  background: #fff;
+  background: var(--field-focus);
 }
 .field.invalid input,
 .field.invalid select,
@@ -507,7 +531,7 @@ form {
   font-size: 12px;
 }
 .form-error {
-  background: rgba(239, 71, 111, 0.1);
+  background: var(--wash-danger-message);
   color: var(--raspberry-ink);
   padding: 10px 12px;
   border-radius: 10px;
@@ -526,8 +550,8 @@ form {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--raspberry);
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-strong);
   padding: 12px 18px;
   border-radius: 12px;
   font-weight: 600;
@@ -535,10 +559,10 @@ form {
   display: flex;
   gap: 12px;
   align-items: center;
-  box-shadow: 0 8px 24px rgba(7, 59, 76, 0.25);
+  box-shadow: var(--shadow-toast);
 }
 .toast button {
-  color: #fff;
+  color: var(--on-strong);
   text-decoration: underline;
 }
 
@@ -634,19 +658,19 @@ form {
   height: 16px;
 }
 .ico.move {
-  background: rgba(6, 214, 160, 0.22);
+  background: var(--wash-green);
   color: var(--sea-green-ink);
 }
 .ico.call {
-  background: rgba(247, 140, 107, 0.26);
+  background: var(--wash-coral);
   color: var(--coral-ink);
 }
 .ico.email {
-  background: rgba(17, 138, 178, 0.16);
+  background: var(--wash-cerulean);
   color: var(--cerulean-ink);
 }
 .ico.note {
-  background: rgba(255, 193, 69, 0.34);
+  background: var(--wash-marigold);
   color: var(--marigold-ink);
 }
 .due {
@@ -677,8 +701,8 @@ form {
 
 /* Dashboard */
 .band {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   border-radius: 22px;
   padding: 24px 28px;
   display: grid;
@@ -739,7 +763,7 @@ form {
   font-family: var(--mono);
   font-size: 22px;
   font-weight: 600;
-  color: var(--midnight);
+  color: var(--ink);
 }
 .donut-mid span {
   font-size: 12px;
@@ -907,7 +931,7 @@ form {
   background: var(--page);
 }
 .fi.late {
-  background: rgba(239, 71, 111, 0.08);
+  background: var(--wash-danger-row);
 }
 .fi .t {
   font-weight: 600;
@@ -952,7 +976,7 @@ form {
   border-radius: 99px;
 }
 .track i.ev {
-  background: var(--midnight);
+  background: var(--ink);
   opacity: 0.85;
 }
 .legend-line {
@@ -980,13 +1004,13 @@ form {
   font-weight: 600;
 }
 .chart-tip {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   padding: 7px 10px;
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.4;
-  box-shadow: 0 6px 20px rgba(7, 59, 76, 0.25);
+  box-shadow: var(--shadow-pop);
 }
 .chart-tip b {
   font-family: var(--mono);
@@ -995,8 +1019,8 @@ form {
 
 /* Pipeline */
 .strip {
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   border-radius: 22px;
   padding: 20px 26px;
   display: grid;
@@ -1038,9 +1062,9 @@ form {
   border-radius: 16px;
 }
 .col.over {
-  outline: 3px dashed rgba(6, 214, 160, 0.9);
+  outline: 3px dashed var(--drop-outline);
   outline-offset: 0;
-  background: rgba(6, 214, 160, 0.06);
+  background: var(--drop-fill);
 }
 .chip {
   border-radius: 14px;
@@ -1059,7 +1083,7 @@ form {
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.34);
+  background: var(--chip-count);
   border-radius: 999px;
   padding: 0 9px;
 }
@@ -1089,7 +1113,8 @@ form {
   opacity: 0.35;
 }
 .card.overlay {
-  box-shadow: 0 14px 34px rgba(7, 59, 76, 0.28);
+  background: var(--raised);
+  box-shadow: var(--shadow-drag);
   cursor: grabbing;
   transform: rotate(1.2deg);
 }
@@ -1105,7 +1130,7 @@ form {
   font-size: 13.5px;
 }
 .card .grip {
-  color: #7f98a1;
+  color: var(--grip);
   margin-top: 1px;
 }
 .card .grip .icon {
@@ -1164,11 +1189,11 @@ form {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
-  background: rgba(7, 59, 76, 0.05);
+  background: var(--faint);
 }
 .add:hover {
-  background: rgba(6, 214, 160, 0.22);
-  color: var(--midnight);
+  background: var(--wash-green);
+  color: var(--ink);
 }
 .sr-only {
   position: absolute;

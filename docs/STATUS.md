@@ -45,12 +45,24 @@ npm run format     fixes the formatting
 - **The server now saves a change before it answers.** Before, a quick reload of the data could get the old values. `get_conn` is used with `scope="function"` (FastAPI 0.121 or later); `backend/tests/test_commit_order.py` covers it.
 - **End-to-end timing:** some tests checked before the page or the save was ready, or clicked inside the short pause after a drag. They now wait first; what they expect is unchanged.
 
+## Dark mode (9 Dec 2026, branch `dark-mode`)
+
+Built per `docs/changes/dark-mode/plan.md`, phases 0 to 5. `npm run check` passes: backend 148 tests, frontend 123 tests (97% line coverage), end to end 52 tests.
+
+- A toggle ("Dark mode") sits at the bottom of the rail. The choice is saved in local storage (`accountable-theme`); an inline script in `frontend/index.html` applies it before the first paint.
+- Every color is now a token in `frontend/src/styles/base.css`; the dark values are in the `:root[data-theme="dark"]` block. Stage colors in `stages.ts` and the chart colors read tokens as CSS variables.
+- Light mode is unchanged: all 12 light screenshots were byte-identical to the pre-change baseline after the token move.
+- `frontend/src/lib/contrast.test.ts` checks every dark text pair at 4.5:1 and icons and chart marks at 3:1. Adjusted shades are listed in `docs/spec.md` section 2.
+- Screenshots: `docs/changes/dark-mode/` (dashboard and pipeline, light and dark).
+- The light-mode contrast gap in the manual list below is unchanged.
+- Unit tests stub `localStorage`, because Node's own `localStorage` hides jsdom's (`frontend/src/test/storage.ts`).
+
 ## Requirement IDs
 
 Automated: each has at least one test naming it (see the spec check). Manual checks, tick when done:
 
 - [ ] R-DASH-7 Charts: hover details, labelled axes, readable values. *Axes and labels checked by eye on a screenshot; hover tooltips not tried by hand.*
-- [ ] R-QA-1 Light mode at 1024 px and up. *Checked by eye at 1440 px only.*
+- [ ] R-QA-1 Light and dark mode at 1024 px and up. *Dark mode checked by eye on screenshots at 1440 px; not at 1024 px.* *Checked by eye at 1440 px only.*
 - [ ] R-QA-3 Text contrast and keyboard focus. *Focus ring and tab order are tested. A contrast check has not been run. Known: white text on Raspberry (the Late tag, Delete button) and on Cerulean is about 3.4:1 and 4:1, below 4.5:1 for small text. The brand specifies those pairings, so this needs a decision.*
 - [ ] R-QA-5 Full walkthrough in a real browser, every section and action, console open.
 

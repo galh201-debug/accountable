@@ -72,9 +72,123 @@
   --grid: #e3eaec; /* light chart gridlines and row separators */
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.05), 0 4px 14px rgba(7, 59, 76, 0.06);
 
+  /* Text and fills that change with the mode */
+  --ink: #073b4c; /* main text */
+  --on-strong: #ffffff; /* text on the danger and info fills */
+  --inverse: #073b4c; /* rail, bands, tooltips, selected segment */
+  --on-inverse: #ffffff;
+  --danger: #ef476f; /* fill for the Late tag, Delete button and toast */
+  --danger-hover: #dd3a61;
+  --info: #118ab2;
+  --primary-hover: #05c291;
+  --field-focus: #ffffff;
+  --grip: #7f98a1;
+  --quiet-hover: #cdd8db;
+  --raised: #ffffff; /* side panel, dialog and dragged card */
+
+  /* Translucent fills */
+  --rail-hover: rgba(205, 216, 219, 0.12);
+  --wash-danger-hover: rgba(239, 71, 111, 0.12);
+  --wash-danger-message: rgba(239, 71, 111, 0.1);
+  --wash-danger-row: rgba(239, 71, 111, 0.08);
+  --wash-danger-tag: rgba(239, 71, 111, 0.14);
+  --wash-green-tag: rgba(6, 214, 160, 0.18);
+  --wash-green: rgba(6, 214, 160, 0.22);
+  --wash-marigold: rgba(255, 193, 69, 0.34);
+  --wash-cerulean: rgba(17, 138, 178, 0.16);
+  --wash-coral: rgba(247, 140, 107, 0.26);
+  --faint: rgba(7, 59, 76, 0.05); /* quiet button, chart hover column */
+  --chip-count: rgba(255, 255, 255, 0.34);
+  --chip-track: rgba(255, 255, 255, 0.35);
+  --chip-fill: rgba(7, 59, 76, 0.72);
+  --drop-outline: rgba(6, 214, 160, 0.9);
+  --drop-fill: rgba(6, 214, 160, 0.06);
+
+  /* Overlays and shadows */
+  --scrim: rgba(7, 59, 76, 0.38);
+  --shadow-side: -8px 0 30px rgba(7, 59, 76, 0.18);
+  --shadow-dialog: 0 20px 50px rgba(7, 59, 76, 0.3);
+  --shadow-pop: 0 6px 20px rgba(7, 59, 76, 0.25); /* tooltips */
+  --shadow-toast: 0 8px 24px rgba(7, 59, 76, 0.25);
+  --shadow-drag: 0 14px 34px rgba(7, 59, 76, 0.28);
+  --skeleton-shine: #f4f8f9;
+
+  /* Pipeline stages: fill, text on the fill, and the bar color in charts */
+  --stage-new-bg: #9fb4bc;
+  --stage-new-ink: #073b4c;
+  --stage-new-bar: #9fb4bc;
+  --stage-qualified-bg: #118ab2;
+  --stage-qualified-ink: #ffffff;
+  --stage-qualified-bar: #118ab2;
+  --stage-proposal-bg: #ffc145;
+  --stage-proposal-ink: #073b4c;
+  --stage-proposal-bar: #e0a020;
+  --stage-negotiation-bg: #f78c6b;
+  --stage-negotiation-ink: #073b4c;
+  --stage-negotiation-bar: #f78c6b;
+  --stage-won-bg: #06d6a0;
+  --stage-won-ink: #073b4c;
+  --stage-won-bar: #06d6a0;
+  --stage-lost-bg: #ef476f;
+  --stage-lost-ink: #ffffff;
+  --stage-lost-bar: #ef476f;
+
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Dark mode. The brand colors and fonts above stay as they are. Everything else that changes is set here,
+   and the rules in app.css never mention the mode. Tokens left out are the same in both modes. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --page: #04232e;
+  --panel: #000000;
+  --raised: #0b1c23;
+  --muted: #93a9b1;
+  --grid: #1a3a46;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+
+  /* Darker shades of the brand hues turn lighter for small text and icons on black */
+  --sea-green-ink: #06d6a0;
+  --marigold-ink: #ffc145;
+  --coral-ink: #f78c6b;
+  --cerulean-ink: #4cc3ea;
+  --raspberry-ink: #ff7a99;
+
+  --ink: #cdd8db;
+  --danger: #c42a52; /* white text on Raspberry is 3.4:1, on this shade it passes */
+  --danger-hover: #a9223f;
+  --info: #0e6f90; /* the same for Cerulean */
+  --field-focus: #000000;
+  --quiet-hover: #123340;
+
+  --wash-danger-hover: rgba(255, 122, 153, 0.16);
+  --wash-danger-message: rgba(239, 71, 111, 0.18);
+  --wash-danger-row: rgba(239, 71, 111, 0.14);
+  --wash-danger-tag: rgba(239, 71, 111, 0.2);
+  --wash-green-tag: rgba(6, 214, 160, 0.16);
+  --wash-green: rgba(6, 214, 160, 0.16);
+  --wash-marigold: rgba(255, 193, 69, 0.16);
+  --wash-cerulean: rgba(76, 195, 234, 0.16);
+  --wash-coral: rgba(247, 140, 107, 0.18);
+  --faint: rgba(205, 216, 219, 0.07);
+  --drop-fill: rgba(6, 214, 160, 0.1);
+
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-side: -8px 0 30px rgba(0, 0, 0, 0.6);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.6);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-drag: 0 14px 34px rgba(0, 0, 0, 0.7);
+  --skeleton-shine: #24505f;
+
+  --stage-qualified-bg: #0e6f90;
+  --stage-qualified-bar: #0e6f90;
+  --stage-lost-bg: #c42a52;
+  --stage-lost-bar: #c42a52;
 }
 
 * {
@@ -86,7 +200,7 @@ body {
 }
 body {
   background: var(--page);
-  color: var(--midnight);
+  color: var(--ink);
   font-family: var(--sans);
   font-size: 14px;
   line-height: 1.45;
@@ -144,11 +258,11 @@ a {
   color: var(--midnight);
 }
 .btn-primary:hover {
-  background: #05c291;
+  background: var(--primary-hover);
 }
 .btn-quiet {
   background: var(--page);
-  color: var(--midnight);
+  color: var(--ink);
 }
 
 /* Tags */
@@ -163,15 +277,15 @@ a {
   line-height: 1.5;
 }
 .tag-late {
-  background: var(--raspberry);
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-strong);
 }
 .tag-ok {
-  background: rgba(6, 214, 160, 0.18);
+  background: var(--wash-green-tag);
   color: var(--sea-green-ink);
 }
 .tag-warn {
-  background: rgba(239, 71, 111, 0.14);
+  background: var(--wash-danger-tag);
   color: var(--raspberry-ink);
 }
 
@@ -182,13 +296,13 @@ a {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.1s;
-  background: var(--midnight);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   padding: 7px 10px;
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.4;
-  box-shadow: 0 6px 20px rgba(7, 59, 76, 0.25);
+  box-shadow: var(--shadow-pop);
   white-space: nowrap;
 }
 #tip b {
