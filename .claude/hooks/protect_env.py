@@ -15,7 +15,8 @@ NAMES_ENV = re.compile(r"(?<![\w.-])\.env(?![\w.-])", re.IGNORECASE)
 
 def is_env_file(path):
     # Windows reaches the same file through ".ENV", ".env." and ".env::$DATA".
-    names = (Path(path).name, Path(path).resolve().name)
+    # Split on both kinds of slash, whatever the system: on Linux, "C:\\project\\.env" is one long name.
+    names = (re.split(r"[\\/]", path)[-1], Path(path).resolve().name)
     return any(name.split(":")[0].rstrip(". ").lower() == ".env" for name in names)
 
 
