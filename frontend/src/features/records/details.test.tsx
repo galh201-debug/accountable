@@ -156,6 +156,8 @@ describe("R-DET-2 contact page", () => {
     renderApp(<AppRoutes />, "/contacts/4");
     await heading("Ada Lovelace");
     expect(fact("Email")).toHaveTextContent("ada@cobalt.com");
+    // A long address wraps after the "@", not in the middle of a word.
+    expect(fact("Email")?.querySelector("wbr")?.previousSibling?.textContent).toBe("ada@");
     expect(fact("Status")).toHaveTextContent("customer");
     expect(fact("Phone")).toHaveTextContent("Not set");
     expect(screen.getByRole("link", { name: "Cobalt" })).toHaveAttribute("href", "/organizations/1");

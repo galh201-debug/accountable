@@ -39,10 +39,23 @@ function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
   );
 }
 
+/** Lets a long email address wrap after the "@" instead of in the middle of a word. */
+function breakAfterAt(text: string | null): ReactNode {
+  const at = text?.indexOf("@") ?? -1;
+  if (!text || at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at + 1)}
+      <wbr />
+      {text.slice(at + 1)}
+    </>
+  );
+}
+
 function authorFacts(record: Authored): [string, ReactNode][] {
   return [
-    ["Added by", record.created_by_name],
-    ["Last changed by", record.updated_by_name],
+    ["Added by", breakAfterAt(record.created_by_name)],
+    ["Last changed by", breakAfterAt(record.updated_by_name)],
   ];
 }
 
@@ -219,7 +232,7 @@ export function ContactPage() {
               items={[
                 ["Status", <StatusTag key="s" status={contact.status} />],
                 ["Organization", orgLink(contact.organization_id, contact.organization_name)],
-                ["Email", contact.email],
+                ["Email", breakAfterAt(contact.email)],
                 ["Phone", contact.phone, true],
                 ["Job title", contact.job_title],
                 ...authorFacts(contact),

@@ -31,10 +31,18 @@ Built per `docs/changes/multi-user/plan.md`, all three phases. Not committed, no
 - [ ] Deploy to Render: set the region in `render.yaml`, push, enter the three settings, check the first build log.
 - [ ] On the deployed address: sign in, search, change the theme, sign out.
 
-### Found by ui-check, not fixed (not caused by this change)
+### Found by ui-check (10 Dec 2026)
 
+Fixed: a long email on a detail page now wraps after the "@", not in the middle of a word.
+
+Not fixed, because each is also on `main`:
+
+- Edit contact and Edit deal on a freshly loaded page show "No organization" and "No main contact" although both are set. Whether Save then removes the links has not been tested.
 - The pipeline page scrolls sideways as a whole, not only its board.
-- At 1024 px the deals table spills past its panel, and money wraps onto two lines.
+- The dashboard has a blank area below Recent activity at 1280 px. This branch's "Added by" lines make the page, and the area, a little longer.
+- Large amounts wrap onto two lines in the deals table. At 1024 px every amount does, and the table spills past its panel.
+- The month labels in "Deals won by month" are crowded.
+- "Late" on an organization page is plain grey, and phone numbers in the contacts table are not in the number font.
 
 ### Before it runs against Supabase
 
