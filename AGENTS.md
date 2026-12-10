@@ -12,6 +12,10 @@ Read `docs/spec.md` first: it summarizes the whole product as it stands today an
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Before starting
+
+- Keep asking the user questions until you are about 90% sure what they want: scope, structure and any choice they'd want a say in. Ask up front, not after the work is done.
+
 ## Changes
 
 - Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (why and what) and `plan.md` (how).
