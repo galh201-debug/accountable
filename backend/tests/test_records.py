@@ -100,12 +100,11 @@ def test_R_DATA_1_changes_are_saved_straight_away(api):
     org = api.org("Saved")
     api.patch(f"/organizations/{org['id']}", {"industry": "Retail"})
     # A brand new app on the same database file sees the change (what a restart does).
-    from fastapi.testclient import TestClient
-
     from backend.app.main import create_app
-    from backend.tests.conftest import NOW, Api
+    from backend.tests.conftest import NOW, Api, verifier
 
-    restarted = Api(TestClient(create_app(api.app.state.db_path, seed_if_new=False, now=lambda: NOW)), None)
+    path = api.app.state.database.database
+    restarted = Api(create_app(path, now=lambda: NOW, verifier=verifier()))
     assert restarted.get(f"/organizations/{org['id']}")["industry"] == "Retail"
 
 

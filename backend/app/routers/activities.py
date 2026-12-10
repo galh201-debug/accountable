@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import delete, update
 
 from .. import db, queries, rules
+from ..auth import CurrentUser
 from ..deps import Conn, Now
 from ..schemas import ActivityIn, ActivityPatch, ApiError
 
@@ -30,7 +31,7 @@ def _stamp(value: datetime | None, fallback: datetime) -> str:
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityIn, conn: Conn, now: Now):
+def create_activity(body: ActivityIn, conn: Conn, now: Now, user: CurrentUser):
     if body.contact_id is None and body.deal_id is None:
         raise ApiError(422, NEEDS_PARENT, {"contact_id": NEEDS_PARENT})
     queries.check_exists(conn, c, body.contact_id, "contact_id", "Contact")
@@ -39,12 +40,13 @@ def create_activity(body: ActivityIn, conn: Conn, now: Now):
     values["occurred_at"] = _stamp(body.occurred_at, now)
     values["follow_up_date"] = body.follow_up_date.isoformat() if body.follow_up_date else None
     stamp = rules.now_iso(now)
-    new_id = db.insert_row(conn, a, **values, kind="manual", done=False, created_at=stamp, updated_at=stamp)
+    values.update(kind="manual", done=False, created_at=stamp, updated_at=stamp)
+    new_id = db.insert_row(conn, a, **values, created_by=user.id, updated_by=user.id)
     return _one(conn, new_id)
 
 
 @router.patch("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityPatch, conn: Conn, now: Now):
+def update_activity(activity_id: int, body: ActivityPatch, conn: Conn, now: Now, user: CurrentUser):
     row = _manual(conn, activity_id)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("type", "x") is None:
@@ -63,7 +65,8 @@ def update_activity(activity_id: int, body: ActivityPatch, conn: Conn, now: Now)
         if follow_up is None:
             changes["done"] = False
     if changes:
-        conn.execute(update(a).where(a.c.id == activity_id).values(**changes, updated_at=rules.now_iso(now)))
+        stamp = {"updated_at": rules.now_iso(now), "updated_by": user.id}
+        conn.execute(update(a).where(a.c.id == activity_id).values(**changes, **stamp))
     return _one(conn, activity_id)
 
 
@@ -73,19 +76,20 @@ def delete_activity(activity_id: int, conn: Conn):
     conn.execute(delete(a).where(a.c.id == activity_id))
 
 
-def _set_done(conn, activity_id: int, done: bool, now: datetime) -> dict:
+def _set_done(conn, activity_id: int, done: bool, now: datetime, user_id: str) -> dict:
     row = _manual(conn, activity_id)
     if row.follow_up_date is None:
         raise ApiError(409, "This activity has no follow-up")
-    conn.execute(update(a).where(a.c.id == activity_id).values(done=done, updated_at=rules.now_iso(now)))
+    stamp = {"updated_at": rules.now_iso(now), "updated_by": user_id}
+    conn.execute(update(a).where(a.c.id == activity_id).values(done=done, **stamp))
     return _one(conn, activity_id)
 
 
 @router.post("/{activity_id}/done")
-def mark_done(activity_id: int, conn: Conn, now: Now):
-    return _set_done(conn, activity_id, True, now)
+def mark_done(activity_id: int, conn: Conn, now: Now, user: CurrentUser):
+    return _set_done(conn, activity_id, True, now, user.id)
 
 
 @router.delete("/{activity_id}/done")
-def undo_done(activity_id: int, conn: Conn, now: Now):
-    return _set_done(conn, activity_id, False, now)
+def undo_done(activity_id: int, conn: Conn, now: Now, user: CurrentUser):
+    return _set_done(conn, activity_id, False, now, user.id)

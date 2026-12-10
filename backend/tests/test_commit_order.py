@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend.app import db
+from backend.tests.conftest import auth_header
 
 
 def test_a_change_is_committed_before_the_response_is_sent(api):
@@ -21,7 +22,8 @@ def test_a_change_is_committed_before_the_response_is_sent(api):
 
         await api.app(scope, receive, checking_send)
 
-    response = TestClient(spy).patch(f"/api/deals/{deal['id']}", json={"value_cents": 50_000})
+    client = TestClient(spy, headers=auth_header())
+    response = client.patch(f"/api/deals/{deal['id']}", json={"value_cents": 50_000})
 
     assert response.status_code == 200
     assert seen == [50_000]

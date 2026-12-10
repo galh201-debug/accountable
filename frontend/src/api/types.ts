@@ -1,6 +1,12 @@
 import type { ActivityType, Stage, Status } from "../lib/stages";
 
-export interface Organization {
+/** Who added a record and who last changed it, by name. */
+export interface Authored {
+  created_by_name: string;
+  updated_by_name: string;
+}
+
+export interface Organization extends Authored {
   id: number;
   name: string;
   website: string | null;
@@ -10,7 +16,7 @@ export interface Organization {
   deal_count: number;
 }
 
-export interface Contact {
+export interface Contact extends Authored {
   id: number;
   name: string;
   email: string | null;
@@ -21,7 +27,7 @@ export interface Contact {
   organization_name: string | null;
 }
 
-export interface Deal {
+export interface Deal extends Authored {
   id: number;
   name: string;
   organization_id: number | null;
@@ -37,7 +43,7 @@ export interface Deal {
   late: boolean;
 }
 
-export interface Activity {
+export interface Activity extends Authored {
   id: number;
   type: ActivityType;
   kind: "manual" | "stage_change";

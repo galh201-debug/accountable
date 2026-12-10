@@ -4,11 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { stubChartSize } from "./test/layout";
 import { emptyDashboard } from "./test/records";
+import { signInRoutes, startSignedIn } from "./test/supabase";
 import { boardOf, mockFetch } from "./test/utils";
+
+vi.mock("@supabase/supabase-js", () => import("./test/supabase"));
 
 beforeEach(() => {
   stubChartSize();
+  startSignedIn();
   mockFetch({
+    ...signInRoutes,
     "GET /dashboard": () => emptyDashboard(),
     "GET /organizations": () => [],
     "GET /contacts": () => [],
@@ -25,29 +30,36 @@ afterEach(() => {
 const pageTitle = (name: string) => screen.findByRole("heading", { level: 1, name });
 
 describe("R-RUN-1 the app", () => {
-  it("opens on the dashboard and moves between the five sections", async () => {
+  const menu = () => within(screen.getByRole("navigation", { name: "Main" }));
+
+  async function openAndClick(link: string, title: string) {
+    await userEvent.setup().click(menu().getByRole("link", { name: link }));
+    expect(await pageTitle(title)).toBeInTheDocument();
+    expect(menu().getByRole("link", { name: link })).toHaveAttribute("aria-current", "page");
+  }
+
+  it("opens on the dashboard", async () => {
     render(<App />);
     expect(await pageTitle("Dashboard")).toBeInTheDocument();
-    const menu = within(screen.getByRole("navigation", { name: "Main" }));
-    const user = userEvent.setup();
-    const sections = [
-      ["Orgs", "Organizations"],
-      ["Contacts", "Contacts"],
-      ["Deals", "Deals"],
-      ["Pipeline", "Pipeline"],
-      ["Dashboard", "Dashboard"],
-    ];
-    for (const [link, title] of sections) {
-      await user.click(menu.getByRole("link", { name: link }));
-      expect(await pageTitle(title)).toBeInTheDocument();
-      expect(menu.getByRole("link", { name: link })).toHaveAttribute("aria-current", "page");
-    }
+    expect(menu().getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("explains how to get back from an unknown address", () => {
+  it.each([
+    ["Orgs", "Organizations"],
+    ["Contacts", "Contacts"],
+    ["Deals", "Deals"],
+    ["Pipeline", "Pipeline"],
+  ])("moves to %s and back to the dashboard", async (link, title) => {
+    render(<App />);
+    await pageTitle("Dashboard");
+    await openAndClick(link, title);
+    await openAndClick("Dashboard", "Dashboard");
+  });
+
+  it("explains how to get back from an unknown address", async () => {
     window.history.pushState({}, "", "/nowhere");
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 

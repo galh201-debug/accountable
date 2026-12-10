@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useContact, useDeal, useOrganization } from "../../api/hooks";
-import type { Activity, Deal } from "../../api/types";
+import type { Activity, Authored, Deal } from "../../api/types";
 import { ActivityFormPanel, DeleteActivityDialog } from "../../components/ActivityForm";
 import { ConfirmDelete } from "../../components/ConfirmDelete";
 import { Icon } from "../../components/Icon";
@@ -37,6 +37,13 @@ function Facts({ items }: { items: [string, ReactNode, boolean?][] }) {
       ))}
     </dl>
   );
+}
+
+function authorFacts(record: Authored): [string, ReactNode][] {
+  return [
+    ["Added by", record.created_by_name],
+    ["Last changed by", record.updated_by_name],
+  ];
 }
 
 function Actions({ onEdit, onDelete, children }: { onEdit: () => void; onDelete: () => void; children?: ReactNode }) {
@@ -136,6 +143,7 @@ export function OrganizationPage() {
                 ["Contacts", org.contact_count, true],
                 ["Deals", org.deal_count, true],
                 ["Notes", org.notes],
+                ...authorFacts(org),
               ]}
             />
           </div>
@@ -214,6 +222,7 @@ export function ContactPage() {
                 ["Email", contact.email],
                 ["Phone", contact.phone, true],
                 ["Job title", contact.job_title],
+                ...authorFacts(contact),
               ]}
             />
           </div>
@@ -296,6 +305,7 @@ export function DealPage() {
                     </Link>
                   ) : null,
                 ],
+                ...authorFacts(deal),
               ]}
             />
           </div>

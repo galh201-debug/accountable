@@ -4,17 +4,20 @@ How the app is run, built and tested. Part of the product spec: [summary and ind
 
 ## 1.1 Running the app
 
-- **R-RUN-1** `npm run dev` starts the backend and the frontend together. The app opens in a browser on the dashboard.
+- **R-RUN-1** `npm run dev` starts the backend and the frontend together. The app opens in a browser on the dashboard, after sign-in. `npm run dev:fake` does the same with a stand-in for Supabase, made-up users and a throwaway database.
 - **R-RUN-2** `npm test` runs the frontend, backend and end-to-end tests, and fails if any fails. It needs nothing else running.
-- **R-RUN-3** `npm run seed` resets the database to the sample data.
-- **R-RUN-4** The commands work the same on Mac, Linux and Windows. The app needs no internet connection once installed.
-- **R-RUN-5** When the database file is new, the backend fills it with the sample data on start.
-- **R-RUN-6** Tests use their own database and never touch the user's data.
+- **R-RUN-3** `npm run seed` resets the database to the sample data. It refuses any database that isn't on this computer.
+- **R-RUN-4** The commands work the same on Mac, Linux and Windows. The app needs an internet connection, for Supabase. The tests run without one.
+- **R-RUN-5** When the database has no tables, the backend creates them and fills them with the sample data on start.
+- **R-RUN-6** Tests use their own database and never touch the user's data. They never read `.env` or reach Supabase.
+- **R-RUN-7** `npm run build` then `npm start` runs the app as it is deployed: one web service that serves the built frontend and the API, on the port in `PORT` (8000, and only to this computer, without it). `render.yaml` describes it for Render.
 
 ## 2.1 Architecture
 
 - **Frontend** (`frontend/`): React, TypeScript and Vite, a single-page app. It talks to the backend over a JSON API.
-- **Backend** (`backend/`): FastAPI on Python 3.12 or later. It keeps data in a SQLite file, using SQLAlchemy Core and no raw SQL.
+- **Backend** (`backend/`): FastAPI on Python 3.12 or later. It keeps data in Postgres or SQLite, using SQLAlchemy Core and Alembic migrations. The one piece of raw SQL locks the tables in Postgres.
+- **Sign-in**: the browser signs in with Supabase directly and sends the token with every request; the backend checks it with `pyjwt`.
+- **Deployed**: FastAPI serves the built frontend, and any address that isn't a file or under `/api` loads the page.
 - **Dev setup**: Vite proxies `/api` to the backend, so the browser sees one address and there are no cross-origin problems.
 - **Server owns the rules**: probability on stage change, timeline entries for stage changes, delete behavior, and card ordering all happen in the backend, so the frontend can't get them wrong.
 - **Libraries** (popular and well supported, per the tech stack):
@@ -30,20 +33,23 @@ How the app is run, built and tested. Part of the product spec: [summary and ind
 
 - **Backend (pytest)**: required fields, delete rules, probability on stage change, timeline entries, card ordering after moves, dashboard figures against known data, seed counts and shape.
 - **Frontend (Vitest)**: formatting (money, dates), table sorting and search, form validation, board totals.
-- **End to end (Playwright, installed Chrome)**: covers each main journey, including that the dark mode toggle works and is remembered after a reload: start and land on the dashboard, add/search/sort/edit/delete in each table, status filter, drag a card to another column and within a column and refresh, add a deal in a column, log an activity and follow-up and mark it done, dashboard figures after a deal is won, console free of errors.
-- Tests use a separate database file, created fresh for each run.
+- **End to end (Playwright, installed Chrome)**: covers each main journey, including sign-in and sign-out, that a theme choice is remembered after a reload: start and land on the dashboard, add/search/sort/edit/delete in each table, status filter, drag a card to another column and within a column and refresh, add a deal in a column, log an activity and follow-up and mark it done, dashboard figures after a deal is won, console free of errors.
+- Tests use a separate database file, created fresh for each run. End to end, `e2e/fake-supabase.mjs` stands in for Supabase's sign-in. The app has no test back door; the tests only point it at a different address.
+- Each unit test runs in under a second on a laptop, because CI runs on a much slower machine.
 - Unit tests cover at least 80% of the backend and of the frontend.
 - `npm run check` runs formatting, lint, type and secret checks, then `npm test`.
 
 ## 2.8 Repo layout
 
 ```
-package.json          npm scripts (dev, test, seed), frontend as a workspace
+package.json          npm scripts (dev, build, start, test, seed), frontend as a workspace
+render.yaml           the Render service
+.env.example          the settings' names
 pyproject.toml        Python project, uv.lock beside it
-backend/              FastAPI app, database, seed, tests
+backend/              FastAPI app, database, migrations, seed, tests
 frontend/             React app, tests
-e2e/                  Playwright tests
-scripts/              the check that every requirement ID has a test
+e2e/                  Playwright tests and the stand-in Supabase
+scripts/              the check that every requirement ID has a test, and dev:fake
 docs/                 spec, tech stack, status, review policy, mockup
 docs/changes/<branch> intent and plan for each change
 ```

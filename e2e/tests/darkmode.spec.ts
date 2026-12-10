@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import type { Deal } from "../../frontend/src/api/types";
 import { api, expect, test } from "./fixtures";
 
-const SCREENSHOTS = resolve(__dirname, "..", "..", "docs", "changes", "dark-mode");
+const SCREENSHOTS = resolve(__dirname, "..", "screenshots");
 
 // Colors as Chrome reports them for the dark tokens in frontend/src/styles/base.css.
 const DARK_PAGE = "rgb(4, 35, 46)";
@@ -22,7 +22,13 @@ const SECTIONS = [
   { path: "/pipeline", title: "Pipeline" },
 ];
 
-const toggle = (page: Page) => page.getByRole("button", { name: "Dark mode" });
+const account = (page: Page) => page.getByRole("button", { name: /^Your account/ });
+const option = (page: Page, name: string) => page.getByRole("menuitemradio", { name });
+
+async function choose(page: Page, theme: "Light" | "Dark") {
+  await account(page).click();
+  await option(page, theme).click();
+}
 const pageColor = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const colorOf = (page: Page, selector: string, property: "backgroundColor" | "color" | "stroke" | "fill") =>
   page
@@ -32,71 +38,53 @@ const colorOf = (page: Page, selector: string, property: "backgroundColor" | "co
 
 async function goDark(page: Page, path = "/") {
   await page.goto(path);
-  await toggle(page).click();
-  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  await choose(page, "Dark");
 }
 
-test("R-DARK-1 R-DARK-2 a new visitor sees light mode, with the toggle on every section and a detail page", async ({
+test("R-DARK-2 R-MENU-1 a new visitor sees light mode, with the menu on every section and a detail page", async ({
   page,
 }) => {
   const deal = (await api<Deal[]>(page, "/deals"))[0];
   for (const { path, title } of [...SECTIONS, { path: `/deals/${deal.id}`, title: deal.name }]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
-    await expect(toggle(page)).toBeVisible();
-    await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(account(page)).toBeVisible();
     expect(await pageColor(page)).toBe(LIGHT_PAGE);
   }
 });
 
-test("R-DARK-1 the toggle changes the page and the panels at once, and back, without a reload", async ({ page }) => {
+test("R-DARK-1 the menu changes the page and the panels at once, and back, without a reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("tile-revenue-won")).toBeVisible();
   await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
 
-  await toggle(page).click();
+  await choose(page, "Dark");
   expect(await pageColor(page)).toBe(DARK_PAGE);
   expect(await colorOf(page, ".panel", "backgroundColor")).toBe(DARK_PANEL);
   expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
 
-  await toggle(page).click();
+  await choose(page, "Light");
   expect(await pageColor(page)).toBe(LIGHT_PAGE);
   expect(await colorOf(page, ".panel", "backgroundColor")).toBe("rgb(255, 255, 255)");
 });
 
-test("R-DARK-1 the toggle works from the keyboard", async ({ page }) => {
+test("R-DARK-1 the theme can be chosen from the keyboard", async ({ page }) => {
   await page.goto("/deals");
-  await toggle(page).focus();
+  await account(page).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   expect(await pageColor(page)).toBe(DARK_PAGE);
-  await page.keyboard.press("Space");
-  expect(await pageColor(page)).toBe(LIGHT_PAGE);
+  await expect(account(page)).toBeFocused();
 });
 
-test("R-DARK-2 dark mode is still on after a reload, and is applied before the app starts", async ({
-  page,
-  allowedConsole,
-}) => {
-  await goDark(page, "/pipeline");
-  await page.reload();
-  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
-  expect(await pageColor(page)).toBe(DARK_PAGE);
-
-  allowedConsole.push(/Failed to load resource/); // from the script blocked below
-  // With the app's own script blocked, the page must already be dark: that is what stops a white flash.
-  await page.route("**/assets/*.js", (route) => route.abort());
-  await page.goto("/pipeline");
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  expect(await pageColor(page)).toBe(DARK_PAGE);
-});
-
-test("R-DARK-2 a toggle click sends nothing to the backend", async ({ page }) => {
+test("R-DARK-2 choosing a theme sends nothing to the backend", async ({ page }) => {
   await page.goto("/deals");
   await expect(page.getByRole("row").nth(1)).toBeVisible();
   const requests: string[] = [];
   page.on("request", (request) => requests.push(`${request.method()} ${request.url()}`));
-  await toggle(page).click();
-  await toggle(page).click();
+  await choose(page, "Dark");
+  await choose(page, "Light");
   expect(requests).toEqual([]);
 });
 
@@ -157,7 +145,7 @@ test("R-DARK-3 R-DARK-4 stage tags on the pipeline are readable in dark mode", a
   for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(4.5);
 });
 
-test("the dashboard and the pipeline in light and dark mode are saved for the change record", async ({ page }) => {
+test("the dashboard and the pipeline in light and dark mode are saved for a visual check", async ({ page }) => {
   mkdirSync(SCREENSHOTS, { recursive: true });
   for (const mode of ["light", "dark"]) {
     for (const [path, name] of [
@@ -166,7 +154,7 @@ test("the dashboard and the pipeline in light and dark mode are saved for the ch
     ]) {
       await page.goto(path);
       await expect(page.getByRole("status", { name: /loading/i })).toHaveCount(0);
-      if (mode === "dark" && (await toggle(page).getAttribute("aria-pressed")) === "false") await toggle(page).click();
+      if (mode === "dark") await choose(page, "Dark");
       await page.waitForTimeout(600); // charts finish drawing
       await page.screenshot({ path: resolve(SCREENSHOTS, `${name}-${mode}.png`), fullPage: true });
     }

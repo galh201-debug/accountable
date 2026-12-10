@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AuthGate } from "./auth/AuthGate";
 import { Shell } from "./components/Shell";
 import { ToastProvider } from "./components/Toast";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
@@ -42,9 +43,11 @@ export function App() {
   return (
     <QueryClientProvider client={makeQueryClient()}>
       <ToastProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
+        <AuthGate>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthGate>
       </ToastProvider>
     </QueryClientProvider>
   );

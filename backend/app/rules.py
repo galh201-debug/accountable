@@ -99,13 +99,15 @@ def position_for_drop(conn: Connection, deal_id: int, stage: str, before_id: int
     return new
 
 
-def add_stage_change_entry(conn: Connection, deal, old: str, new: str, now: datetime) -> None:
+def add_stage_change_entry(conn: Connection, deal, old: str, new: str, now: datetime, user_id: str) -> None:
     """The automatic timeline entry for a stage change, linked to the deal and its main contact."""
     stamp = now_iso(now)
     conn.execute(
         insert(db.activities).values(
             created_at=stamp,
             updated_at=stamp,
+            created_by=user_id,
+            updated_by=user_id,
             type="note",
             kind="stage_change",
             deal_id=deal.id,

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from sqlalchemy import delete, update
 
 from .. import db, queries, rules
+from ..auth import CurrentUser
 from ..deps import Conn, Now, Today
 from ..schemas import ApiError, ContactIn, ContactPatch
 
@@ -25,10 +26,12 @@ def list_contacts(conn: Conn, status: str | None = None):
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactIn, conn: Conn, now: Now):
+def create_contact(body: ContactIn, conn: Conn, now: Now, user: CurrentUser):
     queries.check_exists(conn, o, body.organization_id, "organization_id", "Organization")
     stamp = rules.now_iso(now)
-    new_id = db.insert_row(conn, c, **body.model_dump(), created_at=stamp, updated_at=stamp)
+    new_id = db.insert_row(
+        conn, c, **body.model_dump(), created_at=stamp, updated_at=stamp, created_by=user.id, updated_by=user.id
+    )
     return _one(conn, new_id)
 
 
@@ -43,7 +46,7 @@ def get_contact(contact_id: int, conn: Conn, today: Today):
 
 
 @router.patch("/{contact_id}")
-def update_contact(contact_id: int, body: ContactPatch, conn: Conn, now: Now):
+def update_contact(contact_id: int, body: ContactPatch, conn: Conn, now: Now, user: CurrentUser):
     queries.get_row(conn, c, contact_id, "Contact")
     changes = body.model_dump(exclude_unset=True)
     for required in ("name", "status"):
@@ -51,7 +54,8 @@ def update_contact(contact_id: int, body: ContactPatch, conn: Conn, now: Now):
             raise ApiError(422, f"{required.capitalize()} is required", {required: "Required"})
     queries.check_exists(conn, o, changes.get("organization_id"), "organization_id", "Organization")
     if changes:
-        conn.execute(update(c).where(c.c.id == contact_id).values(**changes, updated_at=rules.now_iso(now)))
+        stamp = {"updated_at": rules.now_iso(now), "updated_by": user.id}
+        conn.execute(update(c).where(c.c.id == contact_id).values(**changes, **stamp))
     return _one(conn, contact_id)
 
 

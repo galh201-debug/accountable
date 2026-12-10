@@ -12,15 +12,21 @@ Layout, brand, dark mode and the quality bar. Part of the product spec: [summary
 
 ## 1.10 Dark mode
 
-- **R-DARK-1** Every page has a toggle at the bottom of the left rail, above the Accountable name. It switches between light and dark mode at once, without a reload. It has a text label for screen readers and works from the keyboard.
-- **R-DARK-2** Light mode is the default. The choice is saved in the browser (local storage) and used on the next visit and after a reload. Nothing is sent to the backend or stored in the database.
+- **R-DARK-1** The menu under your initials offers three themes: Light, Dark and System. The page changes at once, without a reload.
+- **R-DARK-2** Light is the default. The choice is saved in the browser (local storage) and used on the next visit and after a reload, from the first paint. System follows the device's setting, also when it changes while the app is open. Nothing is sent to the backend or stored in the database.
 - **R-DARK-3** Every section and screen follows the mode: tables, detail pages, pipeline, dashboard, charts, side panels, dialogs, forms, error and empty messages.
 - **R-DARK-4** Text, icons and controls in dark mode meet WCAG AA. Where a brand color fails on its background, dark mode uses an adjusted shade of the same hue.
-- **R-DARK-5** Light mode looks exactly as before, apart from the toggle.
+- **R-DARK-5** Light mode's colors are as they were before dark mode.
+
+## 1.15 User menu
+
+- **R-MENU-1** Every page has a button with your initials at the bottom of the left rail, above the Accountable name. The initials come from your full name, or your email without one.
+- **R-MENU-2** It opens a menu with your name and email, the three themes and "Sign out". It works from the keyboard: arrows move, Enter chooses, Escape and Tab close.
+- **R-MENU-3** "Sign out" returns you to the sign-in screen on this device. Other devices stay signed in.
 
 ## 2.4 Screens
 
-A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations), the light/dark toggle and the Accountable name at the bottom, and a main area on the page background. Panels are white (black in dark mode) and rounded, with no outlines and no one-edge borders. Separation comes from spacing, soft shadows and, in dark mode, the step between panel and page color. The layout follows `docs/mockup/mockup-3-compact.html`.
+A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations), your initials and the Accountable name at the bottom, and a main area on the page background with the search box at its top right. Panels are white (black in dark mode) and rounded, with no outlines and no one-edge borders. Separation comes from spacing, soft shadows and, in dark mode, the step between panel and page color. The layout follows `docs/mockup/mockup-3-compact.html`.
 
 ## 2.5 Brand
 

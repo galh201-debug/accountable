@@ -82,6 +82,8 @@ describe("R-TBL-4 add and edit in a side panel", () => {
           job_title: null,
           organization_id: null,
           organization_name: null,
+          created_by_name: "Sample data",
+          updated_by_name: "Sample data",
         }}
         onClose={() => {}}
       />,

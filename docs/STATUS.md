@@ -2,6 +2,64 @@
 
 The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manual walkthrough) is for a person and is not done yet.
 
+## Sign-in, search and a user menu (branch `multi-user`)
+
+Built per `docs/changes/multi-user/plan.md`, all three phases. Not committed, not deployed.
+
+- Sign-in with email and password; every API route needs it. Records show who added and last changed them.
+- The data is in Postgres on Supabase when `DATABASE_URL` is set, with migrations. Without it, the local SQLite file.
+- A search box in the top bar, and a menu under your initials with Light, Dark, System and Sign out.
+
+### Test results (Windows, 10 Dec 2026)
+
+| Layer | Result |
+| --- | --- |
+| Backend (pytest) | 215 tests, 98% coverage |
+| Frontend (Vitest) | 175 tests, 98% line and 90% function coverage |
+| End to end (Playwright, stand-in Supabase) | 62 tests, each also fails on any browser console error |
+
+### Checked against the real Supabase (10 Dec 2026)
+
+- The built app started with `npm start` over the session pooler, created the tables and loaded the sample data.
+- Tokens are signed with an asymmetric key (ES256), and sign-ups are off.
+- Reading each table with only the publishable key returns no rows.
+
+### Still to do
+
+- [ ] Sign in at http://localhost:8000 after `npm run build` and `npm start`, add a record, restart, and see it is still there (success criterion 6).
+- [ ] Turn off Supabase's Data API (it still answers, though it returns no rows).
+- [ ] Deploy to Render: set the region in `render.yaml`, push, enter the three settings, check the first build log.
+- [ ] On the deployed address: sign in, search, change the theme, sign out.
+
+### Found by ui-check, not fixed (not caused by this change)
+
+- The pipeline page scrolls sideways as a whole, not only its board.
+- At 1024 px the deals table spills past its panel, and money wraps onto two lines.
+
+### Before it runs against Supabase
+
+In Supabase's dashboard:
+
+1. Turn **off** "Allow new users to sign up" (Authentication > Sign In / Providers).
+2. Check that tokens are signed with an asymmetric key (Project Settings > JWT Keys: ECC or RSA, not the legacy shared secret).
+3. Turn off the Data API (Project Settings > Data API).
+4. Put `DATABASE_URL` (the **session pooler** string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env` (names in `.env.example`).
+5. Add the people (Authentication > Users > Add user), then set each full name in the SQL editor:
+
+```sql
+update auth.users
+set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('full_name', 'Their Name')
+where email = 'their@email.com';
+```
+
+A name appears from the person's next sign-in.
+
+### Good to know
+
+- With `DATABASE_URL` in `.env`, `npm run dev` uses Supabase, and `npm run seed` refuses to run.
+- Records in the old local file show "Sample data", including any typed by hand. A copy of the file from before the change is `data/accountable-before-multi-user.db`.
+- Render's free plan sleeps when idle, so the first visit can take about a minute. A free Supabase project pauses after a week unused.
+
 ## How to run
 
 You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (only for the end-to-end tests) and [gitleaks](https://github.com/gitleaks/gitleaks) (for `npm run check` and for committing).
@@ -9,15 +67,18 @@ You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (on
 ```
 npm install        once, to install the frontend and test tools
 npm run dev        starts the backend (port 8000) and the frontend (port 5173); open http://localhost:5173
-npm run seed       resets the database to the sample data
+npm run dev:fake   the same with a stand-in Supabase and a throwaway database; sign in as ada@example.com / made-up-password
+npm run build      builds the frontend
+npm start          runs the built app as Render does, on http://localhost:8000
+npm run seed       resets a local database to the sample data
 npm test           runs the spec check, the backend, frontend and end-to-end tests
 npm run check      formatting, lint, types and secrets, then npm test
 npm run check:quick  the same without the end-to-end tests
 npm run format     fixes the formatting
 ```
 
-- The first `npm run dev` creates `data/accountable.db` and fills it with the sample data. Delete that file, or run `npm run seed`, to start again.
-- `npm test` uses its own database in `e2e/.tmp` and its own ports (8765, 5199). It never touches `data/`. It builds the frontend first, so allow a couple of minutes.
+- Without a database address in the settings, the first start creates `data/accountable.db` and fills it with the sample data. Delete that file, or run `npm run seed`, to start again. Sign-in needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` either way.
+- `npm test` uses its own database in `e2e/.tmp` and its own ports (8765, 5199). It never touches `data/` or Supabase. It builds the frontend first, so allow a couple of minutes.
 - Systems tried: **Windows only**. Commands are npm scripts with no shell-specific syntax, but Mac and Linux have not been run.
 
 ## Test results (Windows, 9 Dec 2026)
@@ -75,7 +136,7 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 ## Design
 
 - **Chosen design: mockup 3, "Compact"** (`docs/mockup/mockup-3-compact.html`). Screenshots: `mockup-3-compact-dashboard.png` and `mockup-3-compact-pipeline.png`. Two other layouts were drawn and not chosen; they are on the branch `worktree-mockups`.
-- **Compared with the mockup in a browser (7 Dec 2026)** and the dashboard and pipeline layouts brought in line: header "Add deal" button, four summary tiles (follow-ups tile added, deals-won count moved into the revenue tile's note), donut of expected revenue, centred funnel, stage band in the pipeline strip, mockup icons, wider board columns. **Not built: the "Search records" box** in the header (no global search in the spec) and the "GC" avatar in the sidebar. Side-by-side pictures: `e2e/.tmp/cmp/` (not committed).
+- **Compared with the mockup in a browser (7 Dec 2026)** and the dashboard and pipeline layouts brought in line: header "Add deal" button, four summary tiles (follow-ups tile added, deals-won count moved into the revenue tile's note), donut of expected revenue, centred funnel, stage band in the pipeline strip, mockup icons, wider board columns. The "Search records" box and the initials avatar, not built then, were added on 10 Dec. Side-by-side pictures: `e2e/.tmp/cmp/` (not committed).
 - Screenshots of the built app are written to `e2e/screenshots/` by the end-to-end run, for comparing by eye.
 
 ## Subagents

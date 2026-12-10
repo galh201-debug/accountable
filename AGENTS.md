@@ -35,6 +35,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Run `npm run check` before saying work is done. Fix failures until it passes; do not skip or weaken tests to get a pass.
 - It uses its own database and ports, never `data/`. It takes a couple of minutes.
 
+- After starting the app for a check, stop it and confirm its ports are free: stopping the npm command can leave the servers running.
+
 ## Hooks
 
 - Before each commit, lefthook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Don't skip it with `--no-verify`.

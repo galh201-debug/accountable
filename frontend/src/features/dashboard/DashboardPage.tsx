@@ -156,7 +156,10 @@ function FollowUps({ data }: { data: Dashboard["follow_ups"] }) {
                   {f.description || `Follow up on ${f.type}`}
                 </Link>
                 <span className={`due ${late ? "late" : "soon"}`}>{followUpText(f.follow_up_date!, now)}</span>
-                <div className="m">{rec.name}</div>
+                <div className="m">
+                  {rec.name}
+                  <span> · Added by {f.created_by_name}</span>
+                </div>
                 <button type="button" className="chk" onClick={() => done.mutate({ id: f.id, done: true })}>
                   <Icon name="check" />
                   Mark done
@@ -531,7 +534,10 @@ function Recent({ d }: { d: Dashboard }) {
                       {label(a)}
                     </span>
                   </td>
-                  <td>{a.description || <span className="mut">No description</span>}</td>
+                  <td>
+                    {a.description || <span className="mut">No description</span>}
+                    <div className="sub">Added by {a.created_by_name}</div>
+                  </td>
                   <td>
                     <Link className="link" to={rec.to}>
                       {rec.name}

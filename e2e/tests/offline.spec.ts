@@ -1,11 +1,29 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { createServer, type AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import { DB_PATH } from "../playwright.config";
+import { APP_ENV } from "../playwright.config";
 import type { Organization } from "../../frontend/src/api/types";
-import { expect, test } from "./fixtures";
+import { apiHeaders, expect, test } from "./fixtures";
 
 const ROOT = resolve(__dirname, "..", "..");
 
+/** A port nothing is using, so a server left over from an earlier run can't answer for the new one. */
+function freePort(): Promise<number> {
+  return new Promise((done) => {
+    const probe = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = probe.address() as AddressInfo;
+      probe.close(() => done(port));
+    });
+  });
+}
+
+/** On Windows, stopping `uv` leaves the server it started running, so stop the whole tree. */
+function stop(child: ChildProcess) {
+  if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+  else child.kill();
+}
+
+// The stand-in Supabase is on this computer, so nothing here needs the internet.
 test("R-RUN-4 the app works with the outside network blocked, and uses its bundled fonts", async ({
   page,
   context,
@@ -42,19 +60,20 @@ test("R-DATA-1 a change survives a backend restart", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: "Survives Restart Ltd" })).toBeVisible();
 
   // A second backend process, started fresh on the same database file, is what a restart looks like.
-  const port = 8766;
+  const port = await freePort();
   const child = spawn("uv", ["run", "uvicorn", "backend.app.main:app_from_env", "--factory", "--port", String(port)], {
     cwd: ROOT,
-    env: { ...process.env, ACCOUNTABLE_DB: DB_PATH, ACCOUNTABLE_TESTING: "1" },
+    env: { ...process.env, ...APP_ENV },
     stdio: "ignore",
   });
   try {
+    const headers = await apiHeaders();
     let organizations: Organization[] = [];
     await expect
       .poll(
         async () => {
           try {
-            organizations = await (await fetch(`http://127.0.0.1:${port}/api/organizations`)).json();
+            organizations = await (await fetch(`http://127.0.0.1:${port}/api/organizations`, { headers })).json();
             return organizations.some((o) => o.name === "Survives Restart Ltd");
           } catch {
             return false;
@@ -65,6 +84,6 @@ test("R-DATA-1 a change survives a backend restart", async ({ page }) => {
       .toBe(true);
     expect(organizations.length).toBeGreaterThan(10); // the sample data was not seeded over it
   } finally {
-    child.kill();
+    stop(child);
   }
 });

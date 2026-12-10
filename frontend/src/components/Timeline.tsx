@@ -53,6 +53,7 @@ export function Timeline({
             {a.kind === "manual" && (
               <div className={a.description ? "" : "mut"}>{a.description || "No description"}</div>
             )}
+            <div className="when">Added by {a.created_by_name}</div>
             {showLinks === "deal" && a.deal_id && (
               <Link className="link when" to={`/deals/${a.deal_id}`}>
                 {a.deal_name}

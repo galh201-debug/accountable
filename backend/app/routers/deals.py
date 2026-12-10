@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from sqlalchemy import delete, update
 
 from .. import db, queries, rules
+from ..auth import CurrentUser
 from ..deps import Conn, Now, Today
 from ..schemas import ApiError, DealIn, DealPatch, MoveIn
 
@@ -23,7 +24,7 @@ def list_deals(conn: Conn, today: Today):
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealIn, conn: Conn, now: Now):
+def create_deal(body: DealIn, conn: Conn, now: Now, user: CurrentUser):
     queries.check_exists(conn, o, body.organization_id, "organization_id", "Organization")
     queries.check_exists(conn, c, body.contact_id, "contact_id", "Contact")
     today = now.date()
@@ -35,7 +36,8 @@ def create_deal(body: DealIn, conn: Conn, now: Now):
     values["close_date"] = rules.close_date_for_stage(body.stage, close, today)
     stamp = rules.now_iso(now)
     position = rules.next_position(conn, body.stage)
-    new_id = db.insert_row(conn, d, **values, position=position, created_at=stamp, updated_at=stamp)
+    values.update(position=position, created_at=stamp, updated_at=stamp, created_by=user.id, updated_by=user.id)
+    new_id = db.insert_row(conn, d, **values)
     return one_deal(conn, new_id, today)
 
 
@@ -47,7 +49,7 @@ def get_deal(deal_id: int, conn: Conn, today: Today):
 
 
 @router.patch("/{deal_id}")
-def update_deal(deal_id: int, body: DealPatch, conn: Conn, now: Now):
+def update_deal(deal_id: int, body: DealPatch, conn: Conn, now: Now, user: CurrentUser):
     deal = queries.get_row(conn, d, deal_id, "Deal")
     today = now.date()
     changes = body.model_dump(exclude_unset=True)
@@ -70,10 +72,11 @@ def update_deal(deal_id: int, body: DealPatch, conn: Conn, now: Now):
         changes["close_date"] = rules.close_date_for_stage(new_stage, changes.get("close_date", deal.close_date), today)
 
     if changes:
-        conn.execute(update(d).where(d.c.id == deal_id).values(**changes, updated_at=rules.now_iso(now)))
+        stamp = {"updated_at": rules.now_iso(now), "updated_by": user.id}
+        conn.execute(update(d).where(d.c.id == deal_id).values(**changes, **stamp))
     if stage_changed:
         updated = queries.get_row(conn, d, deal_id, "Deal")
-        rules.add_stage_change_entry(conn, updated, old_stage, new_stage, now)
+        rules.add_stage_change_entry(conn, updated, old_stage, new_stage, now, user.id)
     return one_deal(conn, deal_id, today)
 
 
@@ -91,7 +94,7 @@ def delete_deal(deal_id: int, conn: Conn):
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveIn, conn: Conn, now: Now):
+def move_deal(deal_id: int, body: MoveIn, conn: Conn, now: Now, user: CurrentUser):
     """Change a deal's stage and place. Returns the updated board."""
     from .pipeline import board
 
@@ -106,7 +109,8 @@ def move_deal(deal_id: int, body: MoveIn, conn: Conn, now: Now):
         values["stage"] = body.stage
         values["probability"] = rules.default_probability(body.stage)
         values["close_date"] = rules.close_date_for_stage(body.stage, deal.close_date, today)
-    conn.execute(update(d).where(d.c.id == deal_id).values(**values, updated_at=rules.now_iso(now)))
+    stamp = {"updated_at": rules.now_iso(now), "updated_by": user.id}
+    conn.execute(update(d).where(d.c.id == deal_id).values(**values, **stamp))
     if body.stage != deal.stage:
-        rules.add_stage_change_entry(conn, deal, deal.stage, body.stage, now)
+        rules.add_stage_change_entry(conn, deal, deal.stage, body.stage, now, user.id)
     return board(conn, today)

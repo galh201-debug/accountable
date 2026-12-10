@@ -67,30 +67,6 @@
 .rail .spacer {
   flex: 1;
 }
-.theme-toggle {
-  width: 76px;
-  padding: 9px 0 7px;
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 500;
-  margin-bottom: 14px;
-}
-.theme-toggle .icon {
-  width: 22px;
-  height: 22px;
-}
-.theme-toggle:hover {
-  background: var(--rail-hover);
-}
-.theme-toggle[aria-pressed="true"] {
-  background: var(--sea-green);
-  color: var(--midnight);
-  font-weight: 700;
-}
 .rail .tagline {
   font-family: var(--serif);
   font-style: italic;
@@ -581,6 +557,7 @@ form {
 }
 .facts dd {
   margin: 2px 0 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
 }
 .facts dd.mono {

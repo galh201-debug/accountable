@@ -19,7 +19,9 @@ You check how the running app looks and behaves in the browser. You report probl
 
 Read `docs/spec.md`, then the screen and look files it indexes in `docs/specs/` (at least `look-and-quality.md`, `shared-screens.md`, `dashboard.md` and `pipeline.md`), and the brand skill (`.claude/skills/brand/SKILL.md`). Where they differ on the look, the brand skill wins.
 
-Use the app address you were given, or `http://localhost:5173`. You cannot start the app. If it does not load, report that and stop.
+The app should be running with `npm run dev:fake`: a stand-in for Supabase and a throwaway database. Use the address you were given, or `http://localhost:5173`. You cannot start the app. If it does not load, report that and stop.
+
+Sign in as `ada@example.com` with the password `made-up-password`. Never type a real password. If the stand-in's user is refused, the app is running against real Supabase: report that and stop.
 
 ## Check
 
@@ -29,7 +31,7 @@ Use the app address you were given, or `http://localhost:5173`. You cannot start
 4. Check it against the brand skill (fonts, colors, surfaces, things to avoid, tone) and against the requirements and screen design in those spec files.
 5. Check the browser console for errors.
 
-The app holds the user's data. You may open forms and dialogs to look at them, then cancel. Do not save, delete, drag cards or mark anything done.
+Look, don't change. You may open forms and dialogs to look at them, then cancel. Do not save, delete, drag cards or mark anything done.
 
 ## Report
 

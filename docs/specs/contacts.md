@@ -8,4 +8,4 @@ The people we deal with. Part of the product spec: [summary and index](../spec.m
 
 ## 1.5 Detail pages
 
-- **R-DET-2** Contact page: details, its organization, its deals, and a timeline of everything that happened with it.
+- **R-DET-2** Contact page: details, who added it and who last changed it (R-WHO-6), its organization, its deals, and a timeline of everything that happened with it.

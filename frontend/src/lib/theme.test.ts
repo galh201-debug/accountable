@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, vi, describe, expect, it } from "vitest";
+import { stubDeviceTheme } from "../test/device";
 import { stubLocalStorage } from "../test/storage";
 import { THEME_KEY, chooseTheme, readTheme, startTheme } from "./theme";
 
@@ -11,11 +12,14 @@ afterEach(() => {
 });
 
 describe("R-DARK-2 the saved theme", () => {
-  it("is light when nothing is stored", () => {
+  it("is light when nothing is stored, even on a dark device", () => {
+    stubDeviceTheme("dark");
     expect(readTheme()).toBe("light");
+    startTheme();
+    expect(pageTheme()).toBe("light");
   });
 
-  it("ignores a stored value that is not light or dark", () => {
+  it("ignores a stored value that is not a theme", () => {
     localStorage.setItem(THEME_KEY, "purple");
     expect(readTheme()).toBe("light");
   });
@@ -26,8 +30,22 @@ describe("R-DARK-2 the saved theme", () => {
     expect(pageTheme()).toBe("dark");
   });
 
-  it("starting up with nothing stored applies light", () => {
+  it("system follows the device, also when it changes while the app is open", () => {
+    const device = stubDeviceTheme("dark");
+    localStorage.setItem(THEME_KEY, "system");
     startTheme();
+    expect(pageTheme()).toBe("dark");
+    device.set("light");
+    expect(pageTheme()).toBe("light");
+    device.set("dark");
+    expect(pageTheme()).toBe("dark");
+  });
+
+  it("a fixed choice does not follow the device", () => {
+    const device = stubDeviceTheme("light");
+    startTheme();
+    chooseTheme("light");
+    device.set("dark");
     expect(pageTheme()).toBe("light");
   });
 });
@@ -40,6 +58,20 @@ describe("R-DARK-1 choosing a theme", () => {
 
     chooseTheme("light");
     expect(pageTheme()).toBe("light");
+    expect(readTheme()).toBe("light");
+  });
+
+  it("still applies when storage is blocked", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    chooseTheme("dark");
+    expect(pageTheme()).toBe("dark");
     expect(readTheme()).toBe("light");
   });
 });

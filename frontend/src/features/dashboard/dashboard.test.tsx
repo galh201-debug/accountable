@@ -87,6 +87,17 @@ async function stepAlongChart(name: RegExp) {
   return chart;
 }
 
+describe("R-WHO-6 dashboard lists", () => {
+  it("name who added each follow-up and each recent activity", async () => {
+    const data = sampleDashboard();
+    data.follow_ups.overdue[0] = { ...overdue, created_by_name: "Ada Admin" };
+    data.recent_activity[0] = { ...data.recent_activity[0], created_by_name: "Ben Builder" };
+    await showDashboard(data);
+    expect(screen.getByText("· Added by Ada Admin")).toBeInTheDocument();
+    expect(screen.getByText("Added by Ben Builder")).toBeInTheDocument();
+  });
+});
+
 describe("R-DASH-2 summary figures", () => {
   it("shows the four tiles with the month's wins and last month's revenue", async () => {
     await showDashboard();

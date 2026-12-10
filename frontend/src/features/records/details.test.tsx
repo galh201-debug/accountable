@@ -37,6 +37,22 @@ const fact = (label: string) => screen.getByText(label, { selector: "dt" }).pare
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 
+describe("R-WHO-6 who added it and who last changed it", () => {
+  const names = { created_by_name: "Ada Admin", updated_by_name: "Ben Builder" };
+
+  it.each([
+    ["/organizations/1", "Cobalt", organizationDetail(names)],
+    ["/contacts/4", "Ada Lovelace", { ...ada, ...names }],
+    ["/deals/7", "Fleet renewal", { ...renewal, ...names }],
+  ])("%s names them both", async (address, title, record) => {
+    mockFetch({ [`GET ${address}`]: () => record });
+    renderApp(<AppRoutes />, address);
+    await heading(title);
+    expect(fact("Added by")).toHaveTextContent("Ada Admin");
+    expect(fact("Last changed by")).toHaveTextContent("Ben Builder");
+  });
+});
+
 describe("R-DET-1 organization page", () => {
   const cobalt = organizationDetail({
     contact_count: 2,

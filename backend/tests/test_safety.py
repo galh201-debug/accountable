@@ -9,8 +9,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_R_RUN_6_tests_never_point_at_the_normal_database(api):
-    assert api.app.state.db_path != db.DEFAULT_DB_PATH.resolve()
-    assert db.DEFAULT_DB_PATH.resolve() not in api.app.state.db_path.parents
+    used = Path(api.app.state.database.database).resolve()
+    assert used != db.DEFAULT_DB_PATH.resolve()
+    assert db.DEFAULT_DB_PATH.resolve() not in used.parents
     # Even asking for the normal file explicitly is refused while tests run.
     with pytest.raises(RuntimeError):
         db.resolve_db_path(db.DEFAULT_DB_PATH)

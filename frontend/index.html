@@ -13,7 +13,8 @@
       // The key is the same as THEME_KEY in src/lib/theme.ts.
       try {
         var theme = localStorage.getItem("accountable-theme");
-        if (theme === "dark") document.documentElement.dataset.theme = theme;
+        var deviceDark = theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches;
+        if (theme === "dark" || deviceDark) document.documentElement.dataset.theme = "dark";
       } catch (e) {}
     </script>
   </head>

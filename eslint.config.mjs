@@ -15,7 +15,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["frontend/vite.config.ts", "e2e/**/*.ts", "scripts/**/*.mjs", "eslint.config.mjs"],
+    files: ["frontend/vite.config.ts", "e2e/**/*.{ts,mjs}", "scripts/**/*.mjs", "eslint.config.mjs"],
     languageOptions: { globals: globals.node },
   },
   { rules: { complexity: ["error", 15] } },

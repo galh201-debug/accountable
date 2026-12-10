@@ -21,12 +21,24 @@ function openDeal(timeline: Activity[], routes: Routes = {}) {
 
 const call = activity(1, { type: "call", description: "Talked pricing", deal_id: 7 });
 
+// No pause between key presses: with one, filling a whole form takes over a second.
 async function fillDate(label: RegExp, value: string) {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const input = screen.getByLabelText(label);
   await user.clear(input);
   if (value) await user.type(input, value);
 }
+
+describe("R-WHO-6 timeline authors", () => {
+  it("names who added each entry, stage changes too", async () => {
+    openDeal([
+      activity(2, { kind: "stage_change", description: "Moved from New to Won", created_by_name: "Ben Builder" }),
+      { ...call, created_by_name: "Ada Admin" },
+    ]);
+    expect(await screen.findByText("Added by Ben Builder")).toBeInTheDocument();
+    expect(screen.getByText("Added by Ada Admin")).toBeInTheDocument();
+  });
+});
 
 describe("R-DET-4 timeline", () => {
   it("keeps the server's newest-first order and protects stage changes", async () => {
@@ -69,7 +81,7 @@ describe("R-DET-5 logging, editing and deleting activities", () => {
         return timeline[0];
       },
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(await screen.findByRole("button", { name: "Log activity" }));
     await user.selectOptions(screen.getByLabelText(/^Type/), "email");
     await user.type(screen.getByLabelText("Description"), "Sent the quote");

@@ -7,8 +7,8 @@ The figures and charts on the first screen. Part of the product spec: [summary a
 - **R-DASH-1** Deals won and revenue won by month, for the last 12 months (line chart for revenue won; bar chart for deals won).
 - **R-DASH-2** Open pipeline: total value and expected revenue, and a visual of the pipeline by stage.
 - **R-DASH-3** Sales funnel: the value of deals that reach each stage (a deal in Negotiation counts toward New, Qualified, Proposal and Negotiation; a Won deal counts toward all of those and Won). Lost deals are left out, since how far they got is not recorded.
-- **R-DASH-4** Recent activity: the latest 10 activities and stage changes, newest first, each linking to its record.
-- **R-DASH-5** Follow-ups: activities with a follow-up date that are not done, split into overdue and upcoming, each with a "Mark done" action.
+- **R-DASH-4** Recent activity: the latest 10 activities and stage changes, newest first, each linking to its record and showing who added it.
+- **R-DASH-5** Follow-ups: activities with a follow-up date that are not done, split into overdue and upcoming, each with a "Mark done" action and showing who added it.
 - **R-DASH-6** Every figure matches the data and updates after a deal is won or a follow-up is added or completed.
 - **R-DASH-7** Has at least a line chart, a bar chart and a pipeline visual. Charts have hover details, labelled axes and readable values.
 

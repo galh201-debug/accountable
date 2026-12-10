@@ -16,7 +16,7 @@ Deals, their stages, probability and dates. Part of the product spec: [summary a
 
 ## 1.5 Detail pages
 
-- **R-DET-3** Deal page: details, its organization and main contact, and its timeline.
+- **R-DET-3** Deal page: details, who added it and who last changed it (R-WHO-6), its organization and main contact, and its timeline.
 
 ## 2.6 Behavior details
 

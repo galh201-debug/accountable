@@ -1,0 +1,22 @@
+# The app on Render's free plan, as one web service: FastAPI serves the built frontend and the API,
+# and migrations run when it starts. The Supabase settings are entered in Render, never written here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Set the region to the one nearest your Supabase project before the first deploy.
+    buildCommand: npm ci --include=dev && uv sync --frozen --no-dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.2"
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

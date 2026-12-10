@@ -2,12 +2,11 @@
 
 from datetime import date, datetime, timedelta
 
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend.app import db, seed
 from backend.app.main import create_app
-from backend.tests.conftest import NOW, TODAY, Api
+from backend.tests.conftest import NOW, TODAY, Api, verifier
 
 
 def test_R_SEED_1_sizes(seeded):
@@ -127,11 +126,11 @@ def test_R_RUN_3_seed_command_resets_everything_to_the_sample_data(seeded):
 
 def test_R_RUN_5_a_new_database_fills_itself_and_an_existing_one_is_left_alone(tmp_path):
     path = tmp_path / "fresh.db"
-    first = Api(TestClient(create_app(path, now=lambda: NOW)), None)
+    first = Api(create_app(path, now=lambda: NOW, verifier=verifier()))
     assert len(first.get("/deals")) >= 25
     first.org("Mine")
     count = len(first.get("/organizations"))
-    again = Api(TestClient(create_app(path, now=lambda: NOW)), None)  # a restart: file exists, no re-seed
+    again = Api(create_app(path, now=lambda: NOW, verifier=verifier()))  # a restart: tables exist, no re-seed
     assert len(again.get("/organizations")) == count
 
 
@@ -141,6 +140,6 @@ def test_R_RUN_5_the_seed_cli_resets_the_configured_database(tmp_path, monkeypat
     from backend.app import cli_seed
 
     cli_seed.main()
-    engine = db.make_engine(path)
+    engine = db.make_engine(db.sqlite_url(path))
     with engine.connect() as conn:
         assert len(conn.execute(select(db.deals)).all()) >= 25

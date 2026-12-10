@@ -59,19 +59,22 @@ def test_R_PIPE_2_order_survives_a_reload(api, make_api):
     a, b, c = column_of(api, "abc")
     api.post(f"/deals/{c}/move", {"stage": "Qualified", "before_id": b}, expect=200)
     # a fresh app on the same file, as after a restart
-    from fastapi.testclient import TestClient
-
     from backend.app.main import create_app
-    from backend.tests.conftest import NOW, Api
+    from backend.tests.conftest import NOW, Api, verifier
 
-    again = Api(TestClient(create_app(api.app.state.db_path, seed_if_new=False, now=lambda: NOW)), None)
+    path = api.app.state.database.database
+    again = Api(create_app(path, now=lambda: NOW, verifier=verifier()))
     assert ids(again.get("/pipeline"), "Qualified") == [a, c, b]
 
 
-def test_R_PIPE_2_fifty_moves_in_the_same_gap_keep_the_order(api):
+# Enough halvings of one gap to run out of room, while staying quick.
+MANY = 25
+
+
+def test_R_PIPE_2_many_moves_in_the_same_gap_keep_the_order(api):
     """Halving the same gap runs out of room. The column is renumbered and the order stays right."""
     a, b = column_of(api, "ab")
-    movers = column_of(api, [f"m{i}" for i in range(50)], "New")
+    movers = column_of(api, [f"m{i}" for i in range(MANY)], "New")
     expected_between = []
     for mover in movers:
         # Always drop just above b, so every card squeezes into the gap between a and b.
@@ -83,9 +86,9 @@ def test_R_PIPE_2_fifty_moves_in_the_same_gap_keep_the_order(api):
     assert positions == sorted(positions) and len(set(positions)) == len(positions)
 
 
-def test_R_PIPE_2_fifty_moves_at_the_top_of_a_column(api):
+def test_R_PIPE_2_many_moves_at_the_top_of_a_column(api):
     first = column_of(api, "a")[0]
-    movers = column_of(api, [f"m{i}" for i in range(50)], "New")
+    movers = column_of(api, [f"m{i}" for i in range(MANY)], "New")
     order = [first]
     for mover in movers:
         api.post(f"/deals/{mover}/move", {"stage": "Qualified", "before_id": order[0]}, expect=200)

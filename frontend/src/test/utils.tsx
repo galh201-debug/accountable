@@ -56,6 +56,8 @@ export function deal(id: number, name: string, stage: Stage, valueDollars: numbe
     close_date: "2026-04-01",
     position: id * 1000,
     late: false,
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
     ...extra,
   };
 }
@@ -80,5 +82,7 @@ export function contact(id: number, name: string, status: Contact["status"]): Co
     job_title: null,
     organization_id: null,
     organization_name: null,
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
   };
 }

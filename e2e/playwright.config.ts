@@ -1,16 +1,28 @@
 import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
 
-// The tests run against their own database and their own ports, so they never touch your data.
+// The tests run against their own database, their own ports and a stand-in Supabase, so they never
+// touch your data or your Supabase project.
 export const API_PORT = 8765;
 export const WEB_PORT = 5199;
+export const SUPABASE_PORT = 54329;
+export const SUPABASE_URL = `http://127.0.0.1:${SUPABASE_PORT}`;
 export const DB_PATH = resolve(__dirname, ".tmp", "e2e.db");
 
-const env = {
+/** The app's settings for a test. The empty database address hides any real one in the settings file. */
+export const APP_ENV = {
   ACCOUNTABLE_DB: DB_PATH,
   ACCOUNTABLE_TESTING: "1",
+  DATABASE_URL: "",
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY: "made-up-publishable-key",
+};
+
+const env = {
+  ...APP_ENV,
   ACCOUNTABLE_API_PORT: String(API_PORT),
   ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
+  FAKE_SUPABASE_PORT: String(SUPABASE_PORT),
 };
 
 export default defineConfig({
@@ -30,6 +42,14 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
+    {
+      command: "node e2e/fake-supabase.mjs",
+      url: `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`,
+      cwd: "..",
+      env,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
     {
       command: `uv run uvicorn backend.app.main:app_from_env --factory --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,

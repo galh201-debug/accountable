@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { SearchBox } from "../features/search/SearchBox";
 import { Icon } from "./Icon";
-import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: "dashboard", end: true },
@@ -28,10 +29,13 @@ export function Shell() {
           ))}
         </nav>
         <div className="spacer" />
-        <ThemeToggle />
+        <UserMenu />
         <div className="tagline">Accountable</div>
       </aside>
       <main>
+        <div className="topbar">
+          <SearchBox />
+        </div>
         <Outlet />
       </main>
     </div>

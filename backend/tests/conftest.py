@@ -1,29 +1,69 @@
-"""Test setup. Every test gets its own fresh database file in a temporary folder (R-RUN-6)."""
+"""Test setup. Every test gets its own copy of an empty database in a temporary folder (R-RUN-6).
+
+Sign-in tokens are signed here with a key made for the test run, so no test needs Supabase.
+"""
 
 import os
+import shutil
 import tempfile
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-# Set before the app is imported: the normal database is off limits during a test run.
+# Set before the app is imported: the normal database and the real settings are off limits during a test run.
 os.environ["ACCOUNTABLE_TESTING"] = "1"
 os.environ["ACCOUNTABLE_DB"] = str(Path(tempfile.gettempdir()) / "accountable-tests" / "default.db")
+for name in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "PORT"):
+    os.environ.pop(name, None)
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
+from backend.app import db, migrate
+from backend.app.auth import TokenVerifier
 from backend.app.main import create_app
+from backend.app.seed import seed_database
 
 TODAY = date(2026, 3, 15)
 NOW = datetime(2026, 3, 15, 10, 30, 0)
 
+SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
+ADA = {"sub": "user-ada", "email": "ada@example.com", "full_name": "Ada Admin"}
+BEN = {"sub": "user-ben", "email": "ben@example.com", "full_name": "Ben Builder"}
+
+
+def verifier() -> TokenVerifier:
+    return TokenVerifier(lambda _token: SIGNING_KEY.public_key())
+
+
+def make_token(person: dict = ADA, *, key=SIGNING_KEY, expires_in: int = 3600, audience: str = "authenticated") -> str:
+    """A token shaped like Supabase's."""
+    claims = {
+        "sub": person["sub"],
+        "email": person["email"],
+        "user_metadata": {"full_name": person["full_name"]} if person.get("full_name") else {},
+        "aud": audience,
+        "exp": datetime.now(UTC) + timedelta(seconds=expires_in),
+    }
+    return jwt.encode(claims, key, algorithm="ES256")
+
+
+def auth_header(person: dict = ADA) -> dict[str, str]:
+    return {"Authorization": f"Bearer {make_token(person)}"}
+
 
 class Api:
-    """A small wrapper around the test client that adds /api and returns JSON."""
+    """A small wrapper around the test client that signs in, adds /api and returns JSON."""
 
-    def __init__(self, client: TestClient, app):
-        self.client = client
+    def __init__(self, app, person: dict = ADA, client: TestClient | None = None):
         self.app = app
+        self.client = client or TestClient(app)
+        self.client.headers.update(auth_header(person))
+
+    def signed_in_as(self, person: dict) -> "Api":
+        """The same app and database, for another person."""
+        return Api(self.app, person)
 
     def request(self, method: str, path: str, expect: int | None = None, **kwargs):
         response = self.client.request(method, f"/api{path}", **kwargs)
@@ -59,18 +99,33 @@ class Api:
         return self.post("/activities", {"type": "note", **body})
 
 
+@pytest.fixture(scope="session")
+def empty_database(tmp_path_factory) -> Path:
+    """Migrated once, then copied for each test, which is much quicker than migrating every time."""
+    path = tmp_path_factory.mktemp("template") / "empty.db"
+    engine = db.make_engine(db.sqlite_url(path))
+    migrate.upgrade(engine)
+    engine.dispose()
+    return path
+
+
 @pytest.fixture
-def make_api(tmp_path):
+def make_api(tmp_path, empty_database):
     """Build an API on a fresh database. Pass seed=True for the sample data."""
-    count = 0
+    engines = []
 
     def build(seed: bool = False, now: datetime = NOW) -> Api:
-        nonlocal count
-        count += 1
-        app = create_app(tmp_path / f"test-{count}.db", seed_if_new=seed, now=lambda: now)
-        return Api(TestClient(app), app)
+        path = tmp_path / f"test-{len(engines) + 1}.db"
+        shutil.copy(empty_database, path)
+        app = create_app(path, now=lambda: now, verifier=verifier())
+        engines.append(app.state.engine)
+        if seed:
+            seed_database(app.state.engine, now.date())
+        return Api(app)
 
-    return build
+    yield build
+    for engine in engines:
+        engine.dispose()
 
 
 @pytest.fixture

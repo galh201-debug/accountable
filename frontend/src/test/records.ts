@@ -21,6 +21,8 @@ export function activity(id: number, extra: Partial<Activity> = {}): Activity {
     occurred_at: "2026-03-15T10:30:00",
     follow_up_date: null,
     done: false,
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
     ...extra,
   };
 }
@@ -32,6 +34,8 @@ export function organizationDetail(extra: Partial<OrganizationDetail> = {}): Org
     website: "cobalt.com",
     industry: "Software",
     notes: "Renews in spring",
+    created_by_name: "Sample data",
+    updated_by_name: "Sample data",
     contact_count: 0,
     deal_count: 0,
     contacts: [],

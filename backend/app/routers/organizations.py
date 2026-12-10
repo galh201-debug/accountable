@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from sqlalchemy import delete, func, select, update
 
 from .. import db, queries, rules
+from ..auth import CurrentUser
 from ..deps import Conn, Now, Today
 from ..schemas import ApiError, OrganizationIn, OrganizationPatch
 
@@ -9,7 +10,10 @@ router = APIRouter(prefix="/organizations", tags=["organizations"])
 o, c, d = db.organizations, db.contacts, db.deals
 
 
-def _with_counts(conn, row):
+def _one(conn, org_id: int) -> dict:
+    row = conn.execute(queries.organizations_query().where(o.c.id == org_id)).first()
+    if row is None:
+        raise ApiError(404, "Organization not found")
     return queries.organization_json(
         row,
         queries.count(conn, c, c.c.organization_id == row.id),
@@ -21,37 +25,39 @@ def _with_counts(conn, row):
 def list_organizations(conn: Conn):
     contact_counts = dict(conn.execute(select(c.c.organization_id, func.count()).group_by(c.c.organization_id)).all())
     deal_counts = dict(conn.execute(select(d.c.organization_id, func.count()).group_by(d.c.organization_id)).all())
-    rows = conn.execute(select(o).order_by(o.c.name)).all()
+    rows = conn.execute(queries.organizations_query().order_by(o.c.name)).all()
     return [queries.organization_json(r, contact_counts.get(r.id, 0), deal_counts.get(r.id, 0)) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationIn, conn: Conn, now: Now):
+def create_organization(body: OrganizationIn, conn: Conn, now: Now, user: CurrentUser):
     stamp = rules.now_iso(now)
-    new_id = db.insert_row(conn, o, **body.model_dump(), created_at=stamp, updated_at=stamp)
-    return _with_counts(conn, queries.get_row(conn, o, new_id, "Organization"))
+    new_id = db.insert_row(
+        conn, o, **body.model_dump(), created_at=stamp, updated_at=stamp, created_by=user.id, updated_by=user.id
+    )
+    return _one(conn, new_id)
 
 
 @router.get("/{org_id}")
 def get_organization(org_id: int, conn: Conn, today: Today):
-    row = queries.get_row(conn, o, org_id, "Organization")
+    result = _one(conn, org_id)
     contacts = conn.execute(queries.contacts_query().where(c.c.organization_id == org_id).order_by(c.c.name)).all()
     deals = conn.execute(queries.deals_query().where(d.c.organization_id == org_id).order_by(d.c.name)).all()
-    result = _with_counts(conn, row)
     result["contacts"] = [queries.contact_json(r) for r in contacts]
     result["deals"] = [queries.deal_json(r, today) for r in deals]
     return result
 
 
 @router.patch("/{org_id}")
-def update_organization(org_id: int, body: OrganizationPatch, conn: Conn, now: Now):
+def update_organization(org_id: int, body: OrganizationPatch, conn: Conn, now: Now, user: CurrentUser):
     queries.get_row(conn, o, org_id, "Organization")
     changes = body.model_dump(exclude_unset=True)
     if "name" in changes and changes["name"] is None:
         raise ApiError(422, "Name is required", {"name": "Required"})
     if changes:
-        conn.execute(update(o).where(o.c.id == org_id).values(**changes, updated_at=rules.now_iso(now)))
-    return _with_counts(conn, queries.get_row(conn, o, org_id, "Organization"))
+        stamp = {"updated_at": rules.now_iso(now), "updated_by": user.id}
+        conn.execute(update(o).where(o.c.id == org_id).values(**changes, **stamp))
+    return _one(conn, org_id)
 
 
 @router.get("/{org_id}/delete-impact")
