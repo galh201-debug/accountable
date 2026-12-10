@@ -1,4 +1,4 @@
-// Fails if a requirement ID in docs/spec.md has no test that names it.
+// Fails if a requirement ID in the spec (docs/spec.md and docs/specs/) has no test that names it.
 // Tests name IDs like R-REC-2 (Python test names use R_REC_2). Run: node scripts/check-spec-coverage.mjs [--strict]
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -15,8 +15,18 @@ const MANUAL = {
   "R-QA-5": "full walkthrough in a real browser",
 };
 
-const specIds = [...readFileSync(join(root, "docs/spec.md"), "utf8").matchAll(/\*\*(R-[A-Z]+-\d+)\*\*/g)].map(
-  (m) => m[1],
+// The spec is docs/spec.md (summary and index) plus one file per area in docs/specs/.
+const specsDir = join(root, "docs/specs");
+const specFiles = [
+  join(root, "docs/spec.md"),
+  ...(existsSync(specsDir)
+    ? readdirSync(specsDir)
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => join(specsDir, name))
+    : []),
+];
+const specIds = specFiles.flatMap((file) =>
+  [...readFileSync(file, "utf8").matchAll(/\*\*(R-[A-Z]+-\d+)\*\*/g)].map((m) => m[1]),
 );
 
 function walk(dir, accept, out = []) {
@@ -50,7 +60,7 @@ const unknown = [...covered.keys()].filter((id) => !specIds.includes(id));
 const unticked = Object.keys(MANUAL).filter((id) => !new RegExp(`\\[x\\]\\s*\\**${id}\\b`, "i").test(status));
 
 console.log(
-  `${specIds.length} requirement IDs in docs/spec.md, ${specIds.length - Object.keys(MANUAL).length} automated, ${Object.keys(MANUAL).length} manual.`,
+  `${specIds.length} requirement IDs in the spec, ${specIds.length - Object.keys(MANUAL).length} automated, ${Object.keys(MANUAL).length} manual.`,
 );
 let failed = false;
 if (missing.length) {
@@ -59,7 +69,7 @@ if (missing.length) {
 }
 if (unknown.length) {
   failed = true;
-  console.error(`\nTests name IDs that are not in docs/spec.md:\n  ${unknown.join("\n  ")}`);
+  console.error(`\nTests name IDs that are not in the spec:\n  ${unknown.join("\n  ")}`);
 }
 if (unticked.length) {
   const note = `\nManual checks not ticked in docs/STATUS.md yet:\n${unticked.map((id) => `  ${id}: ${MANUAL[id]}`).join("\n")}`;

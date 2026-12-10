@@ -52,7 +52,7 @@ Built per `docs/changes/dark-mode/plan.md`, phases 0 to 5. `npm run check` passe
 - A toggle ("Dark mode") sits at the bottom of the rail. The choice is saved in local storage (`accountable-theme`); an inline script in `frontend/index.html` applies it before the first paint.
 - Every color is now a token in `frontend/src/styles/base.css`; the dark values are in the `:root[data-theme="dark"]` block. Stage colors in `stages.ts` and the chart colors read tokens as CSS variables.
 - Light mode is unchanged: all 12 light screenshots were byte-identical to the pre-change baseline after the token move.
-- `frontend/src/lib/contrast.test.ts` checks every dark text pair at 4.5:1 and icons and chart marks at 3:1. Adjusted shades are listed in `docs/spec.md` section 2.
+- `frontend/src/lib/contrast.test.ts` checks every dark text pair at 4.5:1 and icons and chart marks at 3:1. Adjusted shades are listed in `docs/specs/look-and-quality.md` section 2.5.
 - Screenshots: `docs/changes/dark-mode/` (dashboard and pipeline, light and dark).
 - The light-mode contrast gap in the manual list below is unchanged.
 - Unit tests stub `localStorage`, because Node's own `localStorage` hides jsdom's (`frontend/src/test/storage.ts`).
@@ -104,3 +104,4 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 
 - `docs/spec.md` (was `specs.md`) now describes the whole product and is the first thing to read. The MVP's intent and plan are in `docs/changes/mvp/`, kept as written, so the paths inside them are the old ones.
 - Coding standards are in `docs/STANDARDS.md`. `AGENTS.md` points to them and `docs/REVIEW.md` has a review pass for them.
+- The spec is split: `docs/spec.md` is a summary with an index, and the detail is in `docs/specs/`. The spec check (`scripts/check-spec-coverage.mjs`) and the `ui-check` agent read the area files too.
