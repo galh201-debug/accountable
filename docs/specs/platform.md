@@ -44,7 +44,6 @@ How the app is run, built and tested. Part of the product spec: [summary and ind
 ```
 package.json          npm scripts (dev, build, start, test, seed), frontend as a workspace
 render.yaml           the Render service
-.env.example          the settings' names
 pyproject.toml        Python project, uv.lock beside it
 backend/              FastAPI app, database, migrations, seed, tests
 frontend/             React app, tests

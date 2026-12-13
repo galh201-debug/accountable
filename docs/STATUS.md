@@ -4,13 +4,13 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## Sign-in, search and a user menu (branch `multi-user`)
 
-Built per `docs/changes/multi-user/plan.md`, all three phases. Not committed, not deployed.
+Built per `docs/changes/multi-user/plan.md`, all three phases. Committed on this branch, not merged, not deployed.
 
 - Sign-in with email and password; every API route needs it. Records show who added and last changed them.
 - The data is in Postgres on Supabase when `DATABASE_URL` is set, with migrations. Without it, the local SQLite file.
 - A search box in the top bar, and a menu under your initials with Light, Dark, System and Sign out.
 
-### Test results (Windows, 10 Dec 2026)
+### Test results (Windows, 13 Dec 2026)
 
 | Layer | Result |
 | --- | --- |
@@ -26,7 +26,7 @@ Built per `docs/changes/multi-user/plan.md`, all three phases. Not committed, no
 
 ### Still to do
 
-- [ ] Sign in at http://localhost:8000 after `npm run build` and `npm start`, add a record, restart, and see it is still there (success criterion 6).
+- [x] Sign in at http://localhost:8000 after `npm run build` and `npm start`, add a record, restart, and see it is still there (success criterion 6). Done by Gal, 13 Dec 2026.
 - [ ] Turn off Supabase's Data API (it still answers, though it returns no rows).
 - [ ] Deploy to Render: set the region in `render.yaml`, push, enter the three settings, check the first build log.
 - [ ] On the deployed address: sign in, search, change the theme, sign out.
@@ -44,14 +44,14 @@ Not fixed, because each is also on `main`:
 - The month labels in "Deals won by month" are crowded.
 - "Late" on an organization page is plain grey, and phone numbers in the contacts table are not in the number font.
 
-### Before it runs against Supabase
+### Setting up Supabase
 
-In Supabase's dashboard:
+For a new Supabase project, in its dashboard (on the current one, step 3 is still open, see above):
 
 1. Turn **off** "Allow new users to sign up" (Authentication > Sign In / Providers).
 2. Check that tokens are signed with an asymmetric key (Project Settings > JWT Keys: ECC or RSA, not the legacy shared secret).
 3. Turn off the Data API (Project Settings > Data API).
-4. Put `DATABASE_URL` (the **session pooler** string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env` (names in `.env.example`).
+4. Put `DATABASE_URL` (the **session pooler** string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`.
 5. Add the people (Authentication > Users > Add user), then set each full name in the SQL editor:
 
 ```sql

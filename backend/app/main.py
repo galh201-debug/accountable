@@ -52,7 +52,7 @@ def create_app(
 def _supabase_verifier() -> TokenVerifier:
     for name in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
         if settings.get(name) is None:
-            raise RuntimeError(f"{name} is not set. See .env.example for the settings the app needs.")
+            raise RuntimeError(f"{name} is not set. See docs/STATUS.md for the settings the app needs.")
     return TokenVerifier.for_supabase(settings.get("SUPABASE_URL") or "")
 
 

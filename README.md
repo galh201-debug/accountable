@@ -2,8 +2,6 @@
 
 ## Accountable: the course project
 
-![An alien holds a model ship by Tower Bridge at sunrise](assets/accountable.jpg)
-
 This is the repo that accompanies the course. Accountable is a business management system: a sales CRM that grows into a full Business OS, including ERP. Over the two weeks you and your coding agent build it together, using the practices the course teaches.
 
 _If you're looking at this in VS Code or Cursor, right-click `README.md` in the Explorer on the left and choose **Open Preview** to see it formatted._
