@@ -10,3 +10,7 @@ What went wrong on this change, one line each. Mistakes seen twice go into AGENT
 - The review found no startup check for the publishable key or, on Render, the database address. Fixed. Seen once.
 - Existing layout faults that no check catches (pipeline page and, at 1024 px, deals table scroll sideways). Not caused by this change. The pipeline one was also seen on 8 Dec and is still open.
 - The restart test used a fixed port, and on Windows left its server running. A server from 8 Dec answered for the new one, so the test proved nothing. It now takes a free port and stops the whole process tree. Seen once.
+- The review found `docs/STATUS.md` wording out of date ("Not committed", setup steps written as if nothing had run). Older sections also still had the 9 Dec counts and the removed dark-mode toggle. Seen twice (see the `STATUS.md` line above). The Status pass in `docs/REVIEW.md` now covers the whole file.
+- The review found three planned steps still open: the restart test (done 13 Dec), turning off the Data API and the Render deploy. Seen once.
+- Gal thought dark mode had been deleted: the change moved the control into the initials menu, and the hand-over did not say where. Seen once.
+- Deleting `.env.example` and the README picture left mentions of them behind, which no check catches. Fixed. Seen once.
