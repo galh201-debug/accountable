@@ -4,7 +4,7 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## Sign-in, search and a user menu (branch `multi-user`)
 
-Built per `docs/changes/multi-user/plan.md`, all three phases. Committed on this branch, not merged, not deployed.
+Built per `docs/changes/multi-user/plan.md`, all three phases. Merged into `main`, pushed and deployed to Render.
 
 - Sign-in with email and password; every API route needs it. Records show who added and last changed them.
 - The data is in Postgres on Supabase when `DATABASE_URL` is set, with migrations. Without it, the local SQLite file.
@@ -28,9 +28,9 @@ Built per `docs/changes/multi-user/plan.md`, all three phases. Committed on this
 ### Still to do
 
 - [x] Sign in at http://localhost:8000 after `npm run build` and `npm start`, add a record, restart, and see it is still there (success criterion 6). Done by Gal, 13 Dec 2026.
-- [ ] Turn off Supabase's Data API (it still answers, though it returns no rows).
-- [ ] Deploy to Render: set the region in `render.yaml`, push, enter the three settings, check the first build log.
-- [ ] On the deployed address: sign in, search, change the theme, sign out.
+- [x] Turn off Supabase's Data API. Done, confirmed by Gal.
+- [x] Deploy to Render: set the region in `render.yaml`, push, enter the three settings, check the first build log.
+- [x] On the deployed address: sign in, search, change the theme, sign out. Done, confirmed by Gal.
 
 ### Found by ui-check (10 Dec 2026)
 
@@ -47,7 +47,7 @@ Not fixed, because each is also on `main`:
 
 ### Setting up Supabase
 
-For a new Supabase project, in its dashboard (on the current one, step 3 is still open, see above):
+For a new Supabase project, in its dashboard:
 
 1. Turn **off** "Allow new users to sign up" (Authentication > Sign In / Providers).
 2. Check that tokens are signed with an asymmetric key (Project Settings > JWT Keys: ECC or RSA, not the legacy shared secret).
