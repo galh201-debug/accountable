@@ -34,11 +34,12 @@ Built per `docs/changes/multi-user/plan.md`, all three phases. Merged into `main
 
 ### Found by ui-check (10 Dec 2026)
 
+Fixed on branch `copilot`: Edit contact and Edit deal showed "No organization" and "No main contact" on a freshly loaded page although both were set. Saving did not remove the links.
+
 Fixed: a long email on a detail page now wraps after the "@", not in the middle of a word.
 
 Not fixed, because each is also on `main`:
 
-- Edit contact and Edit deal on a freshly loaded page show "No organization" and "No main contact" although both are set. Whether Save then removes the links has not been tested.
 - The pipeline page scrolls sideways as a whole, not only its board.
 - The dashboard has a blank area below Recent activity at 1280 px. This branch's "Added by" lines make the page, and the area, a little longer.
 - Large amounts wrap onto two lines in the deals table. At 1024 px every amount does, and the table spills past its panel.

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { contactSchema, dealSchema, organizationSchema, toDealBody } from "../../lib/schemas";
-import { mockFetch, renderApp } from "../../test/utils";
+import { deal, mockFetch, renderApp } from "../../test/utils";
 import { ContactFormPanel, DealFormPanel, OrganizationFormPanel } from "./forms";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -229,5 +229,26 @@ describe("R-DATA-3 form rules", () => {
       contact_id: null,
       close_date: null,
     });
+  });
+});
+
+describe("R-TBL-4 an edit panel shows the links the record already has", () => {
+  const later =
+    <T,>(value: T) =>
+    () =>
+      new Promise<T>((resolve) => setTimeout(() => resolve(value), 50));
+  const slowLists = {
+    "GET /organizations": later([{ id: 1, name: "Cobalt" }]),
+    "GET /contacts": later([{ id: 2, name: "Dana" }]),
+  };
+  const linkedDeal = { ...deal(5, "Renewal", "New", 100), organization_id: 1, contact_id: 2 };
+
+  it("when the lists arrive after the panel opens", async () => {
+    mockFetch(slowLists);
+    renderApp(<DealFormPanel deal={linkedDeal} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Cobalt" });
+    await screen.findByRole("option", { name: "Dana" });
+    expect(screen.getByLabelText("Organization")).toHaveDisplayValue("Cobalt");
+    expect(screen.getByLabelText("Main contact")).toHaveDisplayValue("Dana");
   });
 });

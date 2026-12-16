@@ -99,18 +99,44 @@ function FormPanel<V extends FieldValues>({
 const err = <V extends FieldValues>(form: UseFormReturn<V>, name: Path<V>) =>
   form.getFieldState(name, form.formState).error?.message;
 
-function OrganizationSelect({ field }: { field: UseFormRegisterReturn }) {
-  const { data: organizations = [] } = useOrganizations();
+interface LinkSelectProps {
+  field: UseFormRegisterReturn;
+  emptyLabel: string;
+  records?: { id: number; name: string }[];
+}
+
+/**
+ * A select linking to another record. It joins the form only once its options are here,
+ * because a value set before then has no option to show.
+ */
+function LinkSelect({ field, emptyLabel, records }: LinkSelectProps) {
+  if (!records) {
+    return (
+      <select key="loading" id={field.name} disabled>
+        <option>Loading…</option>
+      </select>
+    );
+  }
   return (
-    <select id={field.name} {...field}>
-      <option value="">No organization</option>
-      {organizations.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
+    <select key="ready" id={field.name} {...field}>
+      <option value="">{emptyLabel}</option>
+      {records.map((record) => (
+        <option key={record.id} value={record.id}>
+          {record.name}
         </option>
       ))}
     </select>
   );
+}
+
+function OrganizationSelect({ field }: { field: UseFormRegisterReturn }) {
+  const { data, isPending } = useOrganizations();
+  return <LinkSelect field={field} emptyLabel="No organization" records={isPending ? undefined : (data ?? [])} />;
+}
+
+function ContactSelect({ field }: { field: UseFormRegisterReturn }) {
+  const { data, isPending } = useContacts();
+  return <LinkSelect field={field} emptyLabel="No main contact" records={isPending ? undefined : (data ?? [])} />;
 }
 
 export function OrganizationFormPanel({ organization, onClose }: { organization?: Organization; onClose: () => void }) {
@@ -256,7 +282,6 @@ export function DealFormPanel({
   defaultContactId?: number;
   onClose: () => void;
 }) {
-  const { data: contacts = [] } = useContacts();
   return (
     <FormPanel<DealForm>
       title={deal ? "Edit deal" : "Add deal"}
@@ -310,14 +335,7 @@ export function DealFormPanel({
             <OrganizationSelect field={form.register("organization_id")} />
           </Field>
           <Field id="contact_id" label="Main contact">
-            <select id="contact_id" {...form.register("contact_id")}>
-              <option value="">No main contact</option>
-              {contacts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <ContactSelect field={form.register("contact_id")} />
           </Field>
         </>
       )}
