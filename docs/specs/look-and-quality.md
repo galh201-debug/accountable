@@ -26,7 +26,7 @@ Layout, brand, dark mode and the quality bar. Part of the product spec: [summary
 
 ## 2.4 Screens
 
-A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations), your initials and the Accountable name at the bottom, and a main area on the page background with the search box at its top right. Panels are white (black in dark mode) and rounded, with no outlines and no one-edge borders. Separation comes from spacing, soft shadows and, in dark mode, the step between panel and page color. The layout follows `docs/mockup/mockup-3-compact.html`.
+A fixed, narrow left rail with the Accountable mark at the top, the five sections as icons with short labels ("Orgs" for Organizations), your initials and the Accountable name at the bottom, and a main area on the page background with the search box and the Copilot button at its top right. The Copilot panel opens on the right (see `docs/specs/copilot.md`). Panels are white (black in dark mode) and rounded, with no outlines and no one-edge borders. Separation comes from spacing, soft shadows and, in dark mode, the step between panel and page color. The layout follows `docs/mockup/mockup-3-compact.html`.
 
 ## 2.5 Brand
 

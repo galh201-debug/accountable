@@ -63,24 +63,26 @@ The four record tables have an integer `id`, `created_at`, `updated_at`, `create
 
 JSON under `/api`. Errors use one shape, `{ "detail": "message", "fields": { "name": "Required" } }`. Every route needs `Authorization: Bearer <token>` apart from the first two (R-AUTH-1). Record and activity replies carry `created_by_name` and `updated_by_name`.
 
-| Method and path                                              | Purpose                                                                                                                     |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`, `GET /config`                                 | Is it up; the Supabase address and publishable key the browser signs in with                                                |
-| `GET /me`                                                    | The signed-in person's name and email                                                                                       |
-| `GET /organizations`, `POST /organizations`                  | List (with contact and deal counts), create                                                                                 |
-| `GET/PATCH/DELETE /organizations/{id}`                       | One (with contacts and deals), edit, delete                                                                                 |
-| `GET /organizations/{id}/delete-impact`                      | Counts shown in the delete confirmation                                                                                     |
-| `GET /contacts?status=`, `POST /contacts`                    | List, create                                                                                                                |
-| `GET/PATCH/DELETE /contacts/{id}`                            | One (with timeline), edit, delete                                                                                           |
-| `GET /contacts/{id}/delete-impact`                           | Activity count, and deals that will lose their main contact                                                                 |
-| `GET /deals`, `POST /deals`                                  | List, create                                                                                                                |
-| `GET/PATCH/DELETE /deals/{id}`                               | One (with timeline), edit, delete                                                                                           |
-| `GET /deals/{id}/delete-impact`                              | Activity count                                                                                                              |
-| `POST /deals/{id}/move`                                      | Body: `{ stage, before_id }`. Changes stage and place, sets probability, adds the timeline entry. Returns the updated board |
-| `GET /pipeline`                                              | Deals grouped by stage in order, with column totals                                                                         |
-| `POST /activities`, `PATCH/DELETE /activities/{id}`          | Log, edit, delete. Stage-change entries can't be edited                                                                     |
-| `POST /activities/{id}/done`, `DELETE /activities/{id}/done` | Mark done, undo                                                                                                             |
-| `GET /search?q=`                                             | `{ organizations, contacts, deals }`, each `{ id, name }`, at most 8, by name                                               |
-| `GET /dashboard`                                             | All dashboard figures in one response                                                                                       |
+| Method and path                                              | Purpose                                                                                                                                                          |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`, `GET /config`                                 | Is it up; the Supabase address and publishable key the browser signs in with                                                                                     |
+| `GET /me`                                                    | The signed-in person's name and email                                                                                                                            |
+| `GET /organizations`, `POST /organizations`                  | List (with contact and deal counts), create                                                                                                                      |
+| `GET/PATCH/DELETE /organizations/{id}`                       | One (with contacts and deals), edit, delete                                                                                                                      |
+| `GET /organizations/{id}/delete-impact`                      | Counts shown in the delete confirmation                                                                                                                          |
+| `GET /contacts?status=`, `POST /contacts`                    | List, create                                                                                                                                                     |
+| `GET/PATCH/DELETE /contacts/{id}`                            | One (with timeline), edit, delete                                                                                                                                |
+| `GET /contacts/{id}/delete-impact`                           | Activity count, and deals that will lose their main contact                                                                                                      |
+| `GET /deals`, `POST /deals`                                  | List, create                                                                                                                                                     |
+| `GET/PATCH/DELETE /deals/{id}`                               | One (with timeline), edit, delete                                                                                                                                |
+| `GET /deals/{id}/delete-impact`                              | Activity count                                                                                                                                                   |
+| `POST /deals/{id}/move`                                      | Body: `{ stage, before_id }`. Changes stage and place, sets probability, adds the timeline entry. Returns the updated board                                      |
+| `GET /pipeline`                                              | Deals grouped by stage in order, with column totals                                                                                                              |
+| `POST /activities`, `PATCH/DELETE /activities/{id}`          | Log, edit, delete. Stage-change entries can't be edited                                                                                                          |
+| `POST /activities/{id}/done`, `DELETE /activities/{id}/done` | Mark done, undo                                                                                                                                                  |
+| `GET /search?q=`                                             | `{ organizations, contacts, deals }`, each `{ id, name }`, at most 8, by name                                                                                    |
+| `GET /dashboard`                                             | All dashboard figures in one response                                                                                                                            |
+| `GET /copilot`                                               | `{ ready }`: whether an OpenRouter key is set (R-COP-19)                                                                                                         |
+| `POST /copilot`                                              | Body: the conversation so far. Streams the reply as it happens: tool steps, proposed changes for the browser to confirm, the answer, or an error (R-COP-9 to 20) |
 
 List endpoints return all rows. Sorting, table search and filtering happen in the browser, which is fine for a small team with hundreds of records.
