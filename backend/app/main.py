@@ -11,6 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import db, migrate, settings
 from .auth import CurrentUser, TokenVerifier, signed_in_user
+from .copilot import router as copilot
+from .copilot.model import ModelClient, OpenRouterModel
 from .routers import activities, contacts, dashboard, deals, organizations, pipeline, search
 from .schemas import ApiError, validation_fields
 from .seed import seed_database
@@ -25,6 +27,7 @@ def create_app(
     now: Callable[[], datetime] = datetime.now,
     verifier: TokenVerifier | None = None,
     dist_dir: Path = DIST,
+    model: ModelClient | None = None,
 ) -> FastAPI:
     verifier = verifier or _supabase_verifier()
     url = db.resolve_database(db_path)
@@ -37,6 +40,7 @@ def create_app(
     app.state.now = now
     app.state.database = url
     app.state.verifier = verifier
+    app.state.model = model or OpenRouterModel.from_settings()
 
     if is_new and seed_if_new:  # R-RUN-5
         seed_database(engine, now().date())
@@ -81,7 +85,7 @@ def _signed_in_routes() -> APIRouter:
     def me(user: CurrentUser):
         return {"name": user.name, "email": user.email}
 
-    for module in (organizations, contacts, deals, activities, pipeline, dashboard, search):
+    for module in (organizations, contacts, deals, activities, pipeline, dashboard, search, copilot):
         api.include_router(module.router)
     return api
 

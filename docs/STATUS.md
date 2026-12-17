@@ -2,6 +2,37 @@
 
 The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manual walkthrough) is for a person and is not done yet.
 
+## The Copilot (branch `copilot`)
+
+Built per `docs/changes/copilot/plan.md`, steps 1 to 9. Not yet committed, reviewed or deployed; ui-check, the review and `docs/IMPROVE.md` come next.
+
+- A "Copilot" button in the top bar opens a chat panel on the right of every page. It answers questions about the records through look-up tools, and proposes changes (create and edit records, move a deal, log an activity, mark a follow-up done or not) as change cards that run only after Confirm. It has no delete tool.
+- Backend: `backend/app/copilot/` (model client, look-ups, change cards, the conversation loop, routes). Frontend: `frontend/src/features/copilot/`.
+- `httpx` moved from the dev tools to the app's dependencies; nothing new was downloaded.
+- A message typed before the panel has checked for a key is still sent. Without a key, the backend answers with the no-key message.
+
+### Setting the key
+
+Put `OPENROUTER_API_KEY=<your key>` in `.env` (from openrouter.ai, Keys), then start the app again. `OPENROUTER_MODEL` is optional; empty or unset means `openrouter/free`. On Render, enter `OPENROUTER_API_KEY` by hand in the service's environment (`render.yaml` lists it with `sync: false`).
+
+### Test results (Windows, 17 Dec 2026)
+
+`npm run check` passes.
+
+| Layer | Result |
+| --- | --- |
+| Backend (pytest) | 276 tests, 98% coverage (61 of them for the Copilot) |
+| Frontend (Vitest) | 210 tests, 98% line coverage |
+| End to end (Playwright, stand-in Supabase and stand-in OpenRouter `e2e/fake-openrouter.mjs`, port 54330) | 71 tests, 9 of them for the Copilot |
+| Spec check | every automated ID, R-COP-1 to R-COP-27 included, has a test |
+
+### Not checked yet
+
+- The Copilot against the real OpenRouter and `openrouter/free`. The tests only use scripted replies, so how well a free model picks tools and asks when unsure (R-COP-7, R-COP-8) is untried.
+- Telling the day's limit from the minute's relies on OpenRouter's error message naming the day's limit ("free-models-per-day"); this has not been seen from the real service.
+- The panel by eye in light and dark mode, and at 1024 px, where it sits over the page.
+- `npm run dev:fake` has no stand-in OpenRouter, so there the panel shows the no-key message.
+
 ## Sign-in, search and a user menu (branch `multi-user`)
 
 Built per `docs/changes/multi-user/plan.md`, all three phases. Merged into `main`, pushed and deployed to Render.

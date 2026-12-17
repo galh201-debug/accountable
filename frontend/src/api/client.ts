@@ -21,12 +21,18 @@ export function setApiAuth(next: ApiAuth) {
   auth = next;
 }
 
-async function requestHeaders(hasBody: boolean) {
+/** The headers every API call sends, for code that can't use `api`, such as a streamed reply. */
+export async function requestHeaders(hasBody: boolean) {
   const token = await auth.token();
   const headers: Record<string, string> = {};
   if (hasBody) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+/** The server said the token is no good: sign out here. */
+export async function sessionRejected() {
+  await auth.rejected();
 }
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
@@ -41,7 +47,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   } catch {
     throw new ApiError(0, "Can't reach the server. Check that Accountable is running, then try again.");
   }
-  if (response.status === 401) await auth.rejected();
+  if (response.status === 401) await sessionRejected();
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   let payload: { detail?: string; fields?: Record<string, string> } | null = null;

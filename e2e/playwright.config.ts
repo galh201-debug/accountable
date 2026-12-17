@@ -1,12 +1,14 @@
 import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
 
-// The tests run against their own database, their own ports and a stand-in Supabase, so they never
-// touch your data or your Supabase project.
+// The tests run against their own database, their own ports, a stand-in Supabase and a stand-in OpenRouter,
+// so they never touch your data or your Supabase project, and never call a real model.
 export const API_PORT = 8765;
 export const WEB_PORT = 5199;
 export const SUPABASE_PORT = 54329;
 export const SUPABASE_URL = `http://127.0.0.1:${SUPABASE_PORT}`;
+export const OPENROUTER_PORT = 54330;
+export const OPENROUTER_URL = `http://127.0.0.1:${OPENROUTER_PORT}`;
 export const DB_PATH = resolve(__dirname, ".tmp", "e2e.db");
 
 /** The app's settings for a test. The empty database address hides any real one in the settings file. */
@@ -16,6 +18,9 @@ export const APP_ENV = {
   DATABASE_URL: "",
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY: "made-up-publishable-key",
+  OPENROUTER_API_KEY: "made-up-openrouter-key",
+  OPENROUTER_MODEL: "",
+  OPENROUTER_BASE_URL: `${OPENROUTER_URL}/api/v1`,
 };
 
 const env = {
@@ -23,6 +28,7 @@ const env = {
   ACCOUNTABLE_API_PORT: String(API_PORT),
   ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
   FAKE_SUPABASE_PORT: String(SUPABASE_PORT),
+  FAKE_OPENROUTER_PORT: String(OPENROUTER_PORT),
 };
 
 export default defineConfig({
@@ -45,6 +51,14 @@ export default defineConfig({
     {
       command: "node e2e/fake-supabase.mjs",
       url: `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`,
+      cwd: "..",
+      env,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: "node e2e/fake-openrouter.mjs",
+      url: `${OPENROUTER_URL}/health`,
       cwd: "..",
       env,
       reuseExistingServer: false,

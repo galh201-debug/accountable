@@ -12,7 +12,15 @@ from pathlib import Path
 # Set before the app is imported: the normal database and the real settings are off limits during a test run.
 os.environ["ACCOUNTABLE_TESTING"] = "1"
 os.environ["ACCOUNTABLE_DB"] = str(Path(tempfile.gettempdir()) / "accountable-tests" / "default.db")
-for name in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "PORT"):
+for name in (
+    "DATABASE_URL",
+    "SUPABASE_URL",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "PORT",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_MODEL",
+    "OPENROUTER_BASE_URL",
+):
     os.environ.pop(name, None)
 
 import jwt
@@ -114,10 +122,10 @@ def make_api(tmp_path, empty_database):
     """Build an API on a fresh database. Pass seed=True for the sample data."""
     engines = []
 
-    def build(seed: bool = False, now: datetime = NOW) -> Api:
+    def build(seed: bool = False, now: datetime = NOW, model=None) -> Api:
         path = tmp_path / f"test-{len(engines) + 1}.db"
         shutil.copy(empty_database, path)
-        app = create_app(path, now=lambda: now, verifier=verifier())
+        app = create_app(path, now=lambda: now, verifier=verifier(), model=model)
         engines.append(app.state.engine)
         if seed:
             seed_database(app.state.engine, now.date())

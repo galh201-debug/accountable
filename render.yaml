@@ -1,5 +1,6 @@
 # The app on Render's free plan, as one web service: FastAPI serves the built frontend and the API,
-# and migrations run when it starts. The Supabase settings are entered in Render, never written here.
+# and migrations run when it starts. The Supabase settings and the OpenRouter key are entered in Render,
+# never written here.
 services:
   - type: web
     name: accountable
@@ -20,3 +21,7 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free

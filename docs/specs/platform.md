@@ -49,7 +49,7 @@ render.yaml           the Render service
 pyproject.toml        Python project, uv.lock beside it
 backend/              FastAPI app, database, migrations, seed, tests
 frontend/             React app, tests
-e2e/                  Playwright tests and the stand-in Supabase
+e2e/                  Playwright tests, the stand-in Supabase and the stand-in OpenRouter
 scripts/              the check that every requirement ID has a test, and dev:fake
 docs/                 spec, tech stack, status, review policy, mockup
 docs/changes/<branch> intent and plan for each change

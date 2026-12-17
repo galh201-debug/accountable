@@ -95,3 +95,40 @@ export interface Dashboard {
   follow_ups: { overdue: Activity[]; upcoming: Activity[] };
   recent_activity: Activity[];
 }
+
+/** The Copilot: whether it has a key, and which model it uses. */
+export interface CopilotStatus {
+  ready: boolean;
+  model: string;
+}
+
+/** One line of a change card: "Stage: from Proposal to Won". `from` is null for a new record. */
+export interface CardField {
+  label: string;
+  from: string | null;
+  to: string;
+  mono: boolean;
+}
+
+/** A change the Copilot proposes, written by the backend from the records. Sent back as it is to confirm. */
+export interface ChangeCard {
+  tool: string;
+  arguments: Record<string, unknown>;
+  title: string;
+  fields: CardField[];
+  effects: string[];
+  call_id: string;
+}
+
+export type CardOutcome = "done" | "changed" | "refused";
+
+/** The events of a streamed Copilot reply, one JSON object per line. */
+export type CopilotEvent =
+  | { type: "step"; id: string; words: string }
+  | { type: "step_done"; id: string; words: string }
+  | { type: "step_failed"; id: string; reason: string }
+  | { type: "card"; card: ChangeCard }
+  | { type: "card_result"; status: CardOutcome; message: string }
+  | { type: "answer"; text: string }
+  | { type: "problem"; kind: string; message: string }
+  | { type: "history"; messages: unknown[] };
