@@ -107,7 +107,7 @@ describe("opening the panel", () => {
     await user.click(copilotButton());
     expect(
       await screen.findByText(
-        "Questions, and the records the Copilot reads to answer them, go to some/model through OpenRouter. It can get things wrong, so check anything important on its page.",
+        "Questions, the records the Copilot reads to answer them, and your name, go to some/model through OpenRouter. It can get things wrong, so check anything important on its page.",
       ),
     ).toBeVisible();
     for (const example of EXAMPLES) expect(screen.getByRole("button", { name: example })).toBeVisible();

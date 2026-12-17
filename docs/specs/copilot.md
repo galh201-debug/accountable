@@ -9,7 +9,7 @@ A chat panel that answers questions about the CRM and makes everyday changes for
 - **R-COP-1** A "Copilot" button in the top bar of every page, beside the search box, opens the Copilot panel on the right of the screen. The page stays usable beside it. The button, a close button in the panel and Escape close it. It stays open, with its conversation, while you move between pages.
 - **R-COP-2** The panel has the conversation, a text box and a Send button. Enter sends and Shift+Enter starts a new line. A message is at most 2,000 characters, and Send is off while the box is empty. Before the first message it shows two or three example requests, such as "Which deals close this month?" and "Move the Acme deal to Won". Picking one puts it in the text box.
 - **R-COP-3** The conversation lives only in the browser tab. A reload, signing out or a "New chat" button in the panel starts it again, stopping anything still running. Nothing about it is stored in the database or in the logs.
-- **R-COP-21** Before the first message, the panel shows a privacy note that names the model: "Questions, and the records the Copilot reads to answer them, go to openrouter/free through OpenRouter. It can get things wrong, so check anything important on its page."
+- **R-COP-21** Before the first message, the panel shows a privacy note that names the model: "Questions, the records the Copilot reads to answer them, and your name, go to openrouter/free through OpenRouter. It can get things wrong, so check anything important on its page." Your name goes so the model can tell which records you added or last changed (R-COP-4).
 - **R-COP-22** Opening the panel puts the keyboard focus in the text box. Closing it puts the focus back on the Copilot button.
 
 ### What it can do
@@ -51,8 +51,8 @@ R-COP-7 and R-COP-8 depend on how well the model understands the request, so the
 ### The model
 
 - **R-COP-17** The model comes from OpenRouter. The key is `OPENROUTER_API_KEY`, from the environment or `.env`, and never reaches the browser. The model is a setting, `OPENROUTER_MODEL`, and its default, when it is unset or empty, is `openrouter/free`, OpenRouter's router across its free models.
-- **R-COP-18** One message uses at most 8 model requests, and waits at most 60 seconds for each reply. At the limit it stops with "The Copilot stopped after 8 steps without an answer. Try asking something narrower." After a confirmed change the count starts again.
-- **R-COP-27** So a free model can cope, a list handed to the model has at most 50 rows, with how many matched in all, and long text such as a note is cut to 500 characters. Each row keeps its id, so the model can read the record in full. The Copilot remembers the last 20 messages of the conversation.
+- **R-COP-18** One message uses at most 8 model requests, and waits at most 60 seconds for each reply. At the limit it stops with "The Copilot stopped after 8 steps without an answer. Try asking something narrower." After a confirmed change the count starts again. At most 8 tool calls from one model reply run; any more are dropped.
+- **R-COP-27** So a free model can cope, a list handed to the model has at most 50 rows, with how many matched in all, and long text such as a note is cut to 500 characters. Each row keeps its id, so the model can read the record in full. A tool result longer than 30,000 characters is cut. The Copilot remembers the last 20 messages of the conversation, both when a message is sent and when a card is confirmed (then the current request is kept whole too).
 
 ### When something goes wrong
 

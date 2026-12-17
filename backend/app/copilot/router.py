@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ..auth import CurrentUser, User
 from ..schemas import ApiError
@@ -17,24 +17,45 @@ from .tools import Context
 router = APIRouter(prefix="/copilot", tags=["copilot"])
 
 MAX_MESSAGE = 2000  # R-COP-2
-MAX_HISTORY = 400
+# What the browser sends back is the conversation the backend wrote, so these only stop a body that's far too big.
+MAX_HISTORY = 400  # messages
+MAX_CONTENT = conversation.MAX_RESULT + 10_000  # characters of one message: a tool result with its "Done: " words
+MAX_CALL = 10_000  # characters of one tool call, its arguments included
+MAX_HISTORY_SIZE = 2_000_000  # characters of the whole history
 
 
 class HistoryMessage(BaseModel):
     role: Literal["user", "assistant", "tool"]
-    content: str | None = None
-    tool_calls: list[dict] | None = None
-    tool_call_id: str | None = None
+    content: str | None = Field(default=None, max_length=MAX_CONTENT)
+    tool_calls: list[dict] | None = Field(default=None, max_length=conversation.MAX_CALLS)
+    tool_call_id: str | None = Field(default=None, max_length=200)
+
+    @field_validator("tool_calls")
+    @classmethod
+    def _small_calls(cls, calls: list[dict] | None) -> list[dict] | None:
+        if any(len(json.dumps(call)) > MAX_CALL for call in calls or []):
+            raise ValueError("A tool call is too long")
+        return calls
+
+
+def _small_history(history: list[HistoryMessage]) -> list[HistoryMessage]:
+    if sum(len(m.model_dump_json()) for m in history) > MAX_HISTORY_SIZE:
+        raise ValueError("The conversation is too long. Start a new chat.")
+    return history
 
 
 class MessageIn(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_MESSAGE)
     history: list[HistoryMessage] = Field(default_factory=list, max_length=MAX_HISTORY)
 
+    _history_size = field_validator("history")(_small_history)
+
 
 class ConfirmIn(BaseModel):
     card: dict
     history: list[HistoryMessage] = Field(min_length=1, max_length=MAX_HISTORY)
+
+    _history_size = field_validator("history")(_small_history)
 
 
 def _model(request: Request) -> ModelClient:
@@ -81,7 +102,6 @@ def confirm(body: ConfirmIn, request: Request, user: CurrentUser):
     """R-COP-12: the card is checked again against the records before anything runs."""
     history = _history(body.history)
     conversation.parse_card(body.card)
-    waiting = history[-1].get("tool_calls") or []
-    if not any(call.get("id") == body.card.get("call_id") for call in waiting):
+    if body.card.get("call_id") not in conversation.waiting_calls(history):
         raise ApiError(409, "Nothing is waiting for confirmation.")
     return _stream(conversation.confirm(_context(request, user), _model(request), history, body.card))

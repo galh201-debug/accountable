@@ -1,5 +1,6 @@
 """The Copilot (R-COP-*). No test calls a real model: OpenRouter is a mock transport or a scripted model."""
 
+import dataclasses
 import json
 import re
 from pathlib import Path
@@ -9,6 +10,7 @@ import pytest
 
 from backend.app.auth import User
 from backend.app.copilot import conversation
+from backend.app.copilot import router as copilot_router
 from backend.app.copilot.changes import CHANGES_BY_NAME, run_change, write_card
 from backend.app.copilot.model import PROBLEM_WORDS, CopilotProblem, ModelReply, OpenRouterModel, ToolCall
 from backend.app.copilot.tools import LOOK_UPS_BY_NAME, Context, shorten
@@ -666,3 +668,143 @@ def test_R_COP_18_a_confirm_starts_the_count_again(copilot):
     after = confirm_card(api, events)
     assert len(model.requests) == 16
     assert after[-2]["kind"] == "too_many_steps"
+
+
+# ---------- Review fixes: a card among other calls, unexpected errors, limits ----------
+
+
+def test_R_COP_11_R_COP_12_a_card_after_a_look_up_in_the_same_reply_can_be_confirmed(copilot):
+    api, model = copilot(say("placeholder"))
+    deal = api.deal("Acme renewal", stage="Proposal")
+    model.replies = [
+        calls(("search_records", {"text": "Acme"}), ("move_deal", {"deal_id": deal["id"], "stage": "Won"})),
+        say("Moved it."),
+    ]
+    events = ask(api, "Move Acme renewal to Won")
+    assert events[-1]["messages"][-1]["role"] == "tool"  # the look-up's result comes after the card's call
+    after = confirm_card(api, events)
+    assert after[0] == {"type": "card_result", "status": "done", "message": "Done."}
+    assert api.get(f"/deals/{deal['id']}")["stage"] == "Won"
+
+
+def test_R_COP_11_the_first_of_two_changes_in_one_reply_can_be_confirmed(copilot):
+    api, model = copilot(say("placeholder"))
+    first, second = api.deal("First", stage="Proposal"), api.deal("Second", stage="Proposal")
+    model.replies = [
+        calls(
+            ("move_deal", {"deal_id": first["id"], "stage": "Won"}),
+            ("move_deal", {"deal_id": second["id"], "stage": "Won"}),
+        ),
+        say("Done with the first."),
+    ]
+    after = confirm_card(api, ask(api, "Move both to Won"))
+    assert after[0]["status"] == "done"
+    assert [api.get(f"/deals/{d['id']}")["stage"] for d in (first, second)] == ["Won", "Proposal"]
+    assert conversation.WAITS in tool_results(model.requests[-1])
+
+
+def test_R_COP_12_a_call_that_already_has_a_result_is_not_waiting(copilot):
+    api, model = copilot(say("placeholder"))
+    deal = api.deal("Acme renewal", stage="Proposal")
+    model.replies = [calls(("get_pipeline", {}), ("move_deal", {"deal_id": deal["id"], "stage": "Won"}))]
+    events = ask(api, "Move it")
+    card = of_type(events, "card")[0]["card"]
+    history = events[-1]["messages"]
+    for call_id in ("c0", "nope"):  # c0 is the look-up, which already has its result
+        api.request("POST", "/copilot/confirm", 409, json={"card": {**card, "call_id": call_id}, "history": history})
+    answered = [*history, conversation.tool_message("c1", "Nothing was changed: cancelled")]
+    api.request("POST", "/copilot/confirm", 409, json={"card": card, "history": answered})
+    assert api.get(f"/deals/{deal['id']}")["stage"] == "Proposal"
+
+
+@pytest.mark.parametrize(
+    ("error", "kind"),
+    [(httpx.DecodingError("bad gzip"), "other"), (httpx.TooManyRedirects("loop"), "other")],
+)
+def test_R_COP_20_any_other_httpx_error_is_a_problem(error, kind):
+    assert problem_kind(openrouter(raises(error))) == kind
+
+
+def test_R_COP_20_a_broken_openrouter_address_is_unreachable():
+    assert problem_kind(OpenRouterModel("made-up-key", "some/model", "http://[not-an-address")) == "unreachable"
+
+
+def test_R_COP_20_a_look_up_that_breaks_fails_its_step_and_the_turn_goes_on(seeded, monkeypatch):
+    def boom(_ctx, _args):
+        raise RuntimeError("database gone")
+
+    broken = dataclasses.replace(LOOK_UPS_BY_NAME["get_pipeline"], run=boom)
+    monkeypatch.setitem(LOOK_UPS_BY_NAME, "get_pipeline", broken)
+    model = ScriptedModel(calls(("get_pipeline", {})), say("I couldn't read the pipeline."))
+    events = run_turn(seeded, model)
+    assert [e["type"] for e in events] == ["step", "step_failed", "answer", "history"]
+    assert events[1]["reason"] == conversation.LOOK_UP_FAILED
+    assert tool_results(model.requests[1]) == [f"Error: {conversation.LOOK_UP_FAILED}"]
+    assert "database gone" not in json.dumps(events)
+
+
+def test_R_COP_20_anything_unexpected_ends_the_turn_with_a_problem_and_the_conversation(api, acme, monkeypatch):
+    def boom(*_args):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(conversation, "write_card", boom)
+    events = run_turn(api, ScriptedModel(calls(("move_deal", {"deal_id": acme["deal"]["id"], "stage": "Won"}))))
+    assert [e["type"] for e in events] == ["problem", "history"]
+    assert events[0]["kind"] == "other"
+    assert conversation.waiting_calls(events[1]["messages"]) == set()  # nothing left to confirm
+
+
+def test_R_COP_20_a_change_that_breaks_on_confirm_changes_nothing(copilot, monkeypatch):
+    api, model = copilot(say("placeholder"))
+    deal = api.deal("Acme renewal", stage="Proposal")
+    model.replies = [calls(("move_deal", {"deal_id": deal["id"], "stage": "Won"}))]
+    events = ask(api, "Move it")
+
+    def boom(*_args):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(conversation, "run_change", boom)
+    after = confirm_card(api, events)
+    assert after[0] == {"type": "card_result", "status": "refused", "message": conversation.CHANGE_FAILED}
+    assert api.get(f"/deals/{deal['id']}")["stage"] == "Proposal"
+
+
+def test_R_COP_18_at_most_8_tool_calls_of_one_reply_run(seeded):
+    model = ScriptedModel(calls(*[("get_pipeline", {})] * 12), say("ok"))
+    events = run_turn(seeded, model)
+    assert len(of_type(events, "step")) == conversation.MAX_CALLS == 8
+    assert len(tool_results(model.requests[1])) == 8
+    assert len(events[-1]["messages"][1]["tool_calls"]) == 8
+
+
+def test_R_COP_27_a_long_tool_result_is_cut(seeded, monkeypatch):
+    monkeypatch.setattr(conversation, "MAX_RESULT", 100)
+    model = ScriptedModel(calls(("list_deals", {})), say("ok"))
+    run_turn(seeded, model)
+    result = tool_results(model.requests[1])[0]
+    assert len(result) < 140 and result.endswith("…(cut short: too long)")
+
+
+def test_R_COP_27_confirm_keeps_the_last_20_messages_and_the_turn(copilot):
+    api, model = copilot(say("placeholder"))
+    deal = api.deal("Acme renewal", stage="Proposal")
+    model.replies = [calls(("move_deal", {"deal_id": deal["id"], "stage": "Won"})), say("Moved it.")]
+    earlier = [{"role": "user" if n % 2 == 0 else "assistant", "content": f"message {n}"} for n in range(30)]
+    events = ask(api, "Move it", earlier)
+    confirm_card(api, events)
+    sent = model.requests[-1][1:]
+    assert [m["content"] for m in sent[:21]] == [f"message {n}" for n in range(10, 30)] + ["Move it"]
+
+
+def test_the_history_the_browser_sends_back_has_limits(copilot, monkeypatch):
+    api, _model = copilot(say("ok"))
+    call = {"id": "c", "type": "function", "function": {"name": "get_pipeline", "arguments": "{}"}}
+    too_long = [{"role": "user", "content": "x" * (copilot_router.MAX_CONTENT + 1)}]
+    too_many_calls = [{"role": "assistant", "tool_calls": [call] * 9}]
+    huge_call = [{"role": "assistant", "tool_calls": [{**call, "function": {"name": "x", "arguments": "x" * 10_001}}]}]
+    for history in (too_long, too_many_calls, huge_call):
+        api.request("POST", "/copilot", 422, json={"message": "Hi", "history": history})
+    monkeypatch.setattr(copilot_router, "MAX_HISTORY_SIZE", 1000)
+    big = [{"role": "user", "content": "x" * 600}, {"role": "assistant", "content": "y" * 600}]
+    api.request("POST", "/copilot", 422, json={"message": "Hi", "history": big})
+    api.request("POST", "/copilot/confirm", 422, json={"card": {}, "history": big})

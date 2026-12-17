@@ -100,8 +100,10 @@ class OpenRouterModel:
                 response = client.post(self._url, json=body, headers=headers)
         except httpx.TimeoutException as error:
             raise CopilotProblem("timeout") from error
-        except httpx.TransportError as error:
+        except (httpx.TransportError, httpx.InvalidURL) as error:
             raise CopilotProblem("unreachable") from error
+        except httpx.HTTPError as error:  # anything else httpx raises, such as a reply it can't decode
+            raise CopilotProblem("other") from error
         return _read(response)
 
 

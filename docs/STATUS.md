@@ -4,7 +4,7 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## The Copilot (branch `copilot`)
 
-Built per `docs/changes/copilot/plan.md`, steps 1 to 9, and committed. Not yet reviewed or deployed; ui-check, the review and `docs/IMPROVE.md` come next.
+Built per `docs/changes/copilot/plan.md`, steps 1 to 9. ui-check and the review are done and their fixes made; `docs/IMPROVE.md` and the deploy come next.
 
 - A "Copilot" button in the top bar opens a chat panel on the right of every page. It answers questions about the records through look-up tools, and proposes changes (create and edit records, move a deal, log an activity, mark a follow-up done or not) as change cards that run only after Confirm. It has no delete tool.
 - Backend: `backend/app/copilot/` (model client, look-ups, change cards, the conversation loop, routes). Frontend: `frontend/src/features/copilot/`.
@@ -21,7 +21,7 @@ Put `OPENROUTER_API_KEY=<your key>` in `.env` (from openrouter.ai, Keys), then s
 
 | Layer | Result |
 | --- | --- |
-| Backend (pytest) | 276 tests, 98% coverage (61 of them for the Copilot) |
+| Backend (pytest) | 295 tests, 98% coverage (74 of them for the Copilot) |
 | Frontend (Vitest) | 210 tests, 98% line coverage |
 | End to end (Playwright, stand-in Supabase and stand-in OpenRouter `e2e/fake-openrouter.mjs`, port 54330) | 71 tests, 9 of them for the Copilot |
 | Spec check | every automated ID, R-COP-1 to R-COP-27 included, has a test |
@@ -37,6 +37,22 @@ Run on `npm run dev:fake`, signed in, at 1440 and 1024 px, light and dark. Every
 - The message box's focus ring sits inside the box.
 
 Left as is: in dark mode the panel colour is close to the page's (as the spec sets it). Already there before this change: at 1024 px the Pipeline page scrolls sideways as a whole, not only the board.
+
+### Review (17 Dec 2026)
+
+The reviewer agent checked the branch against `main`. Fixed, each with tests:
+
+- Confirm answered 409 when the model's reply held more than the card's call (a look-up, or a second change told to wait). The confirm route now looks for a call of the model's last reply that has no result yet (`conversation.waiting_calls`).
+- Errors other than OpenRouter's known ones (an undecodable reply, a broken `OPENROUTER_BASE_URL`, a database error in a look-up or a change) now end with the plain "couldn't answer" problem, or a failed step, or "Something went wrong, so nothing was changed." on the card, in place of a broken stream. The details go to the server log.
+- Limits: at most 8 tool calls of one model reply run; a tool result is cut at 30,000 characters; confirm also keeps only the last 20 earlier messages; the history the browser sends back is capped in size (per message, per tool call and in all).
+
+- The person's name stays in the model's instructions: every record carries who added and last changed it, so without the name the model can't answer "what did I add this week?". The privacy note now says so: "Questions, the records the Copilot reads to answer them, and your name, go to …" (R-COP-21).
+
+Left as minor, not fixed: the check and the run of a confirmed change are two transactions (a change in the milliseconds between them isn't caught); the card is checked for being true, not for being what the model proposed (it still runs only as the signed-in person, with the API's rules); after a Cancel the model's earlier arguments come back to it as its own words.
+
+### Checks run one at a time
+
+A full `npm run check` once failed on frontend coverage (79% of functions, under the 80% floor) while every test passed: the turn-end hook's `check:quick` ran at the same time and both wrote `frontend/coverage`. Now `check`, `check:quick` and the `test*` scripts run through `scripts/one-check.mjs`, which holds a lock in `.git/check-running.lock`: a second check waits, the turn-end hook skips (and checks at the next stop), and a lock left by a stopped check is taken over. Tests: `backend/tests/test_one_check.py` and two in `test_agent_hooks.py`.
 
 ### Not checked yet
 

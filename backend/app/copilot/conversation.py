@@ -5,6 +5,7 @@ The backend keeps nothing between requests: the browser sends the conversation b
 """
 
 import json
+import logging
 from collections.abc import Iterator
 from typing import Any
 
@@ -17,6 +18,10 @@ from .tools import LOOK_UPS, LOOK_UPS_BY_NAME, Args, Context, LookUp, schema, sh
 
 MAX_MESSAGES = 20  # R-COP-27
 MAX_REQUESTS = 8  # R-COP-18
+MAX_CALLS = 8  # tool calls run from one model reply; any more are dropped
+MAX_RESULT = 30_000  # characters of one tool result handed to the model
+
+log = logging.getLogger(__name__)
 
 TOOLS = [schema(t.name, t.description, t.args) for t in LOOK_UPS] + [
     schema(c.name, c.description, c.args) for c in CHANGES
@@ -24,6 +29,8 @@ TOOLS = [schema(t.name, t.description, t.args) for t in LOOK_UPS] + [
 
 WAITS = "Not run: one change at a time. Propose it again once the person has answered the first card."
 RECORD_CHANGED = "The record changed after this card was shown, so nothing was changed."
+LOOK_UP_FAILED = "Something went wrong reading the records."
+CHANGE_FAILED = "Something went wrong, so nothing was changed."
 
 Event = dict[str, Any]
 
@@ -74,6 +81,22 @@ def remember(history: list[dict]) -> list[dict]:
     return kept
 
 
+def waiting_calls(history: list[dict]) -> set[str]:
+    """The calls of the model's last reply that have no result yet: the ones a card can stand for.
+
+    Look-ups in the same reply, and calls told to wait, already have their results after it (R-COP-11).
+    """
+    for index in range(len(history) - 1, -1, -1):
+        message = history[index]
+        if message.get("role") == "tool":
+            continue
+        if message.get("role") != "assistant" or not message.get("tool_calls"):
+            return set()
+        answered = {m.get("tool_call_id") for m in history[index + 1 :]}
+        return {call.get("id") for call in message["tool_calls"]} - answered
+    return set()
+
+
 def _cancelled(call: dict) -> str:
     function = call.get("function") or {}
     return (
@@ -90,6 +113,20 @@ class Turn:
         self._steps = 0
 
     def run(self) -> Iterator[Event]:
+        """R-COP-20: whatever goes wrong, the turn ends with a problem and the conversation so far."""
+        try:
+            yield from self._run()
+        except Exception:
+            log.exception("A Copilot turn failed")
+            self._settle()
+            yield from self._end(_problem("other"))
+
+    def _settle(self) -> None:
+        """Calls left without a result get one, so the model and the confirm route see nothing waiting."""
+        for call_id in waiting_calls(self.messages):
+            self.messages.append(tool_message(call_id, "Not run: something went wrong."))
+
+    def _run(self) -> Iterator[Event]:
         """R-COP-18: at most 8 model requests."""
         for _ in range(MAX_REQUESTS):
             try:
@@ -118,8 +155,10 @@ class Turn:
         yield {"type": "history", "messages": self.messages}
 
     def _run_calls(self, calls: list[ToolCall]):
-        """Look-ups run in order. The first change with a card stops the rest (R-COP-11)."""
-        calls = [ToolCall(call.id or f"call_{i}", call.name, call.arguments) for i, call in enumerate(calls)]
+        """Look-ups run in order. The first change with a card stops the rest (R-COP-11). At most 8 calls run."""
+        calls = [
+            ToolCall(call.id or f"call_{i}", call.name, call.arguments) for i, call in enumerate(calls[:MAX_CALLS])
+        ]
         self.messages.append({"role": "assistant", "content": None, "tool_calls": [_call_json(c) for c in calls]})
         card = None
         for call in calls:
@@ -157,9 +196,19 @@ class Turn:
         except ApiError as error:
             yield {"type": "step_failed", "id": step, "reason": error.detail}
             return f"Error: {error.detail}"
+        except Exception:
+            log.exception("A Copilot look-up failed")
+            yield {"type": "step_failed", "id": step, "reason": LOOK_UP_FAILED}
+            return f"Error: {LOOK_UP_FAILED}"
         yield {"type": "step_done", "id": step, "words": tool.done_words(result)}
         # R-COP-15: what the records say goes to the model as a tool result, apart from its instructions.
-        return json.dumps(shorten(result), ensure_ascii=False)
+        return result_text(result)
+
+
+def result_text(result: Any) -> str:
+    """A tool result as the model gets it, cut to MAX_RESULT characters."""
+    text = json.dumps(shorten(result), ensure_ascii=False)
+    return text if len(text) <= MAX_RESULT else text[:MAX_RESULT] + " …(cut short: too long)"
 
 
 def _problem(kind: str) -> Event:
@@ -212,18 +261,28 @@ def confirm(ctx: Context, model: ModelClient, history: list[dict], card: dict) -
     After the change the conversation goes on, with a fresh count of model requests (R-COP-18).
     """
     change, args = parse_card(card)
-    turn = Turn(ctx, model, list(history))
-    if _rewrite(ctx, change, args) != {key: value for key, value in card.items() if key != "call_id"}:
-        yield from _stopped(turn, card, "changed", RECORD_CHANGED)
-        return
+    turn = Turn(ctx, model, _this_turn(history))
     try:
+        if _rewrite(ctx, change, args) != {key: value for key, value in card.items() if key != "call_id"}:
+            yield from _stopped(turn, card, "changed", RECORD_CHANGED)
+            return
         result = run_change(ctx, change, args)
     except ApiError as error:
         yield from _stopped(turn, card, "refused", error.detail)
         return
-    turn.messages.append(tool_message(card["call_id"], f"Done: {json.dumps(shorten(result), ensure_ascii=False)}"))
+    except Exception:  # the change's own transaction was rolled back
+        log.exception("A Copilot change failed")
+        yield from _stopped(turn, card, "refused", CHANGE_FAILED)
+        return
+    turn.messages.append(tool_message(card["call_id"], f"Done: {result_text(result)}"))
     yield {"type": "card_result", "status": "done", "message": "Done."}
     yield from turn.run()
+
+
+def _this_turn(history: list[dict]) -> list[dict]:
+    """R-COP-27 on confirm too: the last 20 messages before the person's latest message, then that turn whole."""
+    starts = max((i for i, m in enumerate(history) if m.get("role") == "user"), default=0)
+    return [*remember(history[:starts]), *history[starts:]]
 
 
 def _rewrite(ctx: Context, change: Change, args: Args) -> dict | None:

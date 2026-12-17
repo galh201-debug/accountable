@@ -17,7 +17,7 @@ export const EXAMPLES = [
 ];
 
 export const privacyNote = (model: string) =>
-  `Questions, and the records the Copilot reads to answer them, go to ${model} through OpenRouter. ` +
+  `Questions, the records the Copilot reads to answer them, and your name, go to ${model} through OpenRouter. ` +
   "It can get things wrong, so check anything important on its page.";
 
 export function useCopilotStatus() {

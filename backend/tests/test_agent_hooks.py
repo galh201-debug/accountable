@@ -123,3 +123,23 @@ def test_stop_hook_ignores_ignored_files_and_keeps_checking_after_a_failure(stop
     (repo / "app.py").write_text("print('broken')\n")
     assert [stop_hook.main({}), stop_hook.main({})] == [2, 2]
     assert checks.runs == 3
+
+
+def test_stop_hook_skips_while_another_check_runs_and_checks_next_time(stop_hook, monkeypatch):
+    checks = Checks(stop_hook, monkeypatch, stop_hook.BUSY)
+    assert stop_hook.main({}) == 0
+    checks.code = 0
+    assert stop_hook.main({}) == 0
+    assert checks.runs == 2  # the skipped stop left no stamp
+
+
+def test_stop_hook_asks_the_lock_to_skip_rather_than_wait(stop_hook, monkeypatch):
+    seen = {}
+
+    def fake_run(*_args, **kwargs):
+        seen.update(kwargs["env"])
+        return subprocess.CompletedProcess([], 0, stdout="")
+
+    monkeypatch.setattr(stop_hook.subprocess, "run", fake_run)
+    stop_hook.run_checks()
+    assert seen["ACCOUNTABLE_SKIP_IF_BUSY"] == "1"
