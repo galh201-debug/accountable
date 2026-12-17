@@ -4,7 +4,7 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## The Copilot (branch `copilot`)
 
-Built per `docs/changes/copilot/plan.md`, steps 1 to 9. Not yet committed, reviewed or deployed; ui-check, the review and `docs/IMPROVE.md` come next.
+Built per `docs/changes/copilot/plan.md`, steps 1 to 9, and committed. Not yet reviewed or deployed; ui-check, the review and `docs/IMPROVE.md` come next.
 
 - A "Copilot" button in the top bar opens a chat panel on the right of every page. It answers questions about the records through look-up tools, and proposes changes (create and edit records, move a deal, log an activity, mark a follow-up done or not) as change cards that run only after Confirm. It has no delete tool.
 - Backend: `backend/app/copilot/` (model client, look-ups, change cards, the conversation loop, routes). Frontend: `frontend/src/features/copilot/`.
@@ -26,12 +26,25 @@ Put `OPENROUTER_API_KEY=<your key>` in `.env` (from openrouter.ai, Keys), then s
 | End to end (Playwright, stand-in Supabase and stand-in OpenRouter `e2e/fake-openrouter.mjs`, port 54330) | 71 tests, 9 of them for the Copilot |
 | Spec check | every automated ID, R-COP-1 to R-COP-27 included, has a test |
 
+### ui-check (17 Dec 2026)
+
+Run on `npm run dev:fake`, signed in, at 1440 and 1024 px, light and dark. Everything worked. Fixed after it:
+
+- The message box sat mid-panel (the app-wide form style made it grow); it is now at the bottom and the conversation fills the height.
+- With the panel open the page is narrower than its wide layout expects, so the Pipeline summary chips and the Dashboard charts were squeezed. The narrow layout now follows the page's own width (a container query on `main`), not the window's, so it applies beside the panel too. With the panel closed nothing changes.
+- At 1024 px the panel now starts below the top bar, so search and the Copilot button stay in reach.
+- Percentages, money and dates in a change card's effect lines use the mono font (spec 2.4).
+- The message box's focus ring sits inside the box.
+
+Left as is: in dark mode the panel colour is close to the page's (as the spec sets it). Already there before this change: at 1024 px the Pipeline page scrolls sideways as a whole, not only the board.
+
 ### Not checked yet
 
 - The Copilot against the real OpenRouter and `openrouter/free`. The tests only use scripted replies, so how well a free model picks tools and asks when unsure (R-COP-7, R-COP-8) is untried.
 - Telling the day's limit from the minute's relies on OpenRouter's error message naming the day's limit ("free-models-per-day"); this has not been seen from the real service.
 - The panel by eye in light and dark mode, and at 1024 px, where it sits over the page.
-- `npm run dev:fake` has no stand-in OpenRouter, so there the panel shows the no-key message.
+
+`npm run dev:fake` also starts the stand-in OpenRouter, so there the Copilot gives the end-to-end tests' scripted replies (try "Which deals close this month?" or "Move <deal> to Won").
 
 ## Sign-in, search and a user menu (branch `multi-user`)
 
@@ -108,7 +121,7 @@ You need Node.js 24 or later, [uv](https://docs.astral.sh/uv/) Google Chrome (on
 ```
 npm install        once, to install the frontend and test tools
 npm run dev        starts the backend (port 8000) and the frontend (port 5173); open http://localhost:5173
-npm run dev:fake   the same with a stand-in Supabase and a throwaway database; sign in as ada@example.com / made-up-password
+npm run dev:fake   the same with a stand-in Supabase, a stand-in OpenRouter and a throwaway database; sign in as ada@example.com / made-up-password
 npm run build      builds the frontend
 npm start          runs the built app as Render does, on http://localhost:8000
 npm run seed       resets a local database to the sample data

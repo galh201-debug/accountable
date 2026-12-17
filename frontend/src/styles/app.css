@@ -1185,6 +1185,14 @@ form {
   main {
     padding: 22px 20px 40px;
   }
+}
+
+/* The narrow layout follows the page's own width, so it also applies when the Copilot panel takes space. */
+main {
+  container: page / inline-size;
+}
+/* 1024 px of content is what a 1180 px window leaves, so with the panel closed nothing changes. */
+@container page (max-width: 1024px) {
   .band {
     grid-template-columns: repeat(2, 1fr);
   }

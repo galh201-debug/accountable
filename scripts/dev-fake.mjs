@@ -1,12 +1,14 @@
-// `npm run dev:fake`: the app with a stand-in Supabase and a throwaway database, for looking at it
-// without anyone's password (the ui-check agent uses it). Sign in as ada@example.com with
-// made-up-password. Nothing here touches your data or your Supabase project.
+// `npm run dev:fake`: the app with a stand-in Supabase, a stand-in OpenRouter and a throwaway database,
+// for looking at it without anyone's password or key (the ui-check agent uses it). Sign in as
+// ada@example.com with made-up-password. Nothing here touches your data, your Supabase project or a
+// real model: the Copilot gives the end-to-end tests' scripted replies.
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SUPABASE_PORT = "54329";
+const OPENROUTER_PORT = "54330";
 
 const env = {
   ...process.env,
@@ -16,9 +18,18 @@ const env = {
   SUPABASE_URL: `http://127.0.0.1:${SUPABASE_PORT}`,
   SUPABASE_PUBLISHABLE_KEY: "made-up-publishable-key",
   FAKE_SUPABASE_PORT: SUPABASE_PORT,
+  OPENROUTER_API_KEY: "made-up-openrouter-key",
+  OPENROUTER_MODEL: "",
+  OPENROUTER_BASE_URL: `http://127.0.0.1:${OPENROUTER_PORT}`,
+  FAKE_OPENROUTER_PORT: OPENROUTER_PORT,
 };
 
-const commands = ["node e2e/fake-supabase.mjs", "npm run dev:backend", "npm run dev:frontend"];
+const commands = [
+  "node e2e/fake-supabase.mjs",
+  "node e2e/fake-openrouter.mjs",
+  "npm run dev:backend",
+  "npm run dev:frontend",
+];
 const children = commands.map((command) => spawn(command, { env, stdio: "inherit", shell: true }));
 
 // When one stops, stop them all.

@@ -222,6 +222,8 @@ describe("change cards", () => {
     expect(card).toHaveTextContent("Stage: from Proposal to Won");
     expect(card).toHaveTextContent("Probability: from 40% to 100%");
     expect(card).toHaveTextContent("The close date becomes today");
+    expect(within(card).getByText("40%")).toHaveClass("mono"); // figures in the mono font (spec 2.4)
+    expect(within(card).getByText("100%")).toHaveClass("mono");
     await user.click(within(card).getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText("Moved Acme renewal to Won.")).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();

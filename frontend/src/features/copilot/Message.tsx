@@ -42,6 +42,22 @@ function Field({ field }: { field: CardField }) {
   );
 }
 
+// Money ("$12,400 USD"), dates ("12 Mar 2026") and percentages ("40%") in an effect line.
+const FIGURE = /(\$[\d,]+(?:\.\d+)? [A-Z]{3}|\d{1,2} [A-Z][a-z]{2} \d{4}|\d+(?:\.\d+)?%)/;
+
+/** Spec 2.4: figures in a change card are set in the mono font. */
+function withFigures(text: string) {
+  return text.split(FIGURE).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="mono">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 const OUTCOME: Record<string, string> = { cancelled: CANCELLED };
 
 function Card({ item, actions }: { item: Of<"card">; actions: MessageActions }) {
@@ -58,7 +74,7 @@ function Card({ item, actions }: { item: Of<"card">; actions: MessageActions }) 
       {card.effects.length > 0 && (
         <ul className="copilot-effects" aria-label="Also">
           {card.effects.map((effect) => (
-            <li key={effect}>{effect}</li>
+            <li key={effect}>{withFigures(effect)}</li>
           ))}
         </ul>
       )}
