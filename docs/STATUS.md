@@ -4,7 +4,7 @@ The MVP is built, phases 0 to 8 of `docs/changes/mvp/plan.md`. Phase 9 (the manu
 
 ## The Copilot (branch `copilot`)
 
-Built per `docs/changes/copilot/plan.md`, steps 1 to 9. ui-check and the review are done and their fixes made; `docs/IMPROVE.md` and the deploy come next.
+Built per `docs/changes/copilot/plan.md`, steps 1 to 9. ui-check, the review and their fixes are done, and `docs/IMPROVE.md` was followed (`docs/changes/copilot/improve.md`). Not yet merged into `main` or deployed.
 
 - A "Copilot" button in the top bar opens a chat panel on the right of every page. It answers questions about the records through look-up tools, and proposes changes (create and edit records, move a deal, log an activity, mark a follow-up done or not) as change cards that run only after Confirm. It has no delete tool.
 - Backend: `backend/app/copilot/` (model client, look-ups, change cards, the conversation loop, routes). Frontend: `frontend/src/features/copilot/`.
@@ -45,7 +45,6 @@ The reviewer agent checked the branch against `main`. Fixed, each with tests:
 - Confirm answered 409 when the model's reply held more than the card's call (a look-up, or a second change told to wait). The confirm route now looks for a call of the model's last reply that has no result yet (`conversation.waiting_calls`).
 - Errors other than OpenRouter's known ones (an undecodable reply, a broken `OPENROUTER_BASE_URL`, a database error in a look-up or a change) now end with the plain "couldn't answer" problem, or a failed step, or "Something went wrong, so nothing was changed." on the card, in place of a broken stream. The details go to the server log.
 - Limits: at most 8 tool calls of one model reply run; a tool result is cut at 30,000 characters; confirm also keeps only the last 20 earlier messages; the history the browser sends back is capped in size (per message, per tool call and in all).
-
 - The person's name stays in the model's instructions: every record carries who added and last changed it, so without the name the model can't answer "what did I add this week?". The privacy note now says so: "Questions, the records the Copilot reads to answer them, and your name, go to …" (R-COP-21).
 
 Left as minor, not fixed: the check and the run of a confirmed change are two transactions (a change in the milliseconds between them isn't caught); the card is checked for being true, not for being what the model proposed (it still runs only as the signed-in person, with the API's rules); after a Cancel the model's earlier arguments come back to it as its own words.
@@ -58,7 +57,8 @@ A full `npm run check` once failed on frontend coverage (79% of functions, under
 
 - The Copilot against the real OpenRouter and `openrouter/free`. The tests only use scripted replies, so how well a free model picks tools and asks when unsure (R-COP-7, R-COP-8) is untried.
 - Telling the day's limit from the minute's relies on OpenRouter's error message naming the day's limit ("free-models-per-day"); this has not been seen from the real service.
-- The panel by eye in light and dark mode, and at 1024 px, where it sits over the page.
+- The panel in dark mode at 1024 px. ui-check looked at light and dark at 1440 px and light at 1024 px, before its fixes; the fixes were looked at in light mode at 1440 and 1024 px.
+- The Copilot on the deployed Render app.
 
 `npm run dev:fake` also starts the stand-in OpenRouter, so there the Copilot gives the end-to-end tests' scripted replies (try "Which deals close this month?" or "Move <deal> to Won").
 
@@ -214,7 +214,7 @@ Automated: each has at least one test naming it (see the spec check). Manual che
 ## Hooks (8 Dec 2026)
 
 - **Before a commit** (`lefthook.yml`, installed by `npm install`): formats the staged files, then lint, types and gitleaks. About 35 seconds here. Tested with real commits in a copy of the repo.
-- **End of a Claude Code turn** (`.claude/hooks/check_on_stop.py`): runs `npm run check:quick` only if a file changed since the last passing check (the result is kept in `.git`), and sends a failure back once. Tested in separate Claude Code sessions: first turn checked, an unchanged turn skipped (6 s instead of over 2 minutes), a planted lint error blocked once.
+- **End of a Claude Code turn** (`.claude/hooks/check_on_stop.py`): runs `npm run check:quick` only if a file changed since the last passing check (the result is kept in `.git`), and sends a failure back once. Since 17 Dec it skips while another check runs (see "Checks run one at a time"). Tested in separate Claude Code sessions: first turn checked, an unchanged turn skipped (6 s instead of over 2 minutes), a planted lint error blocked once.
 - **`.env` protection** (`.claude/hooks/protect_env.py`): blocks file edits, and any shell command that names `.env`, even one that only mentions it. It cannot catch a script that builds the name indirectly.
 
 ## CI (9 Dec 2026)

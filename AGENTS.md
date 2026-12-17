@@ -35,7 +35,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Run `npm run check` before saying work is done. Fix failures until it passes; do not skip or weaken tests to get a pass.
 - It uses its own database and ports, never `data/`. It takes a couple of minutes.
 
-- After starting the app for a check, stop it and confirm its ports are free: stopping the npm command can leave the servers running.
+- After starting the app for a check, stop it and confirm its ports are free: stopping the npm command can leave the servers running. Stop the process that owns each port and its children too (uvicorn's reload worker is a separate process that keeps port 8000), then check the ports again.
+- Report a check's result from its own exit code. Don't run it as `npm run check; echo $?` in the background: the reported exit code is then `echo`'s, which is always 0.
 
 ## Hooks
 
